@@ -1,6 +1,7 @@
 import { BadRequestError, ConflictError, NotFoundError } from "../../configuracion/AppError.js";
 import * as repository from "./categorias.repository.js";
 import { categoria_scheme } from "./categorias.scheme.js";
+import { limpiarSvg, versionIcono, categoriaPublica } from "./categoria-svg.js";
 
 export function validarId(valor: string) {
 	const id = Number(valor);
@@ -10,19 +11,21 @@ export function validarId(valor: string) {
 
 function validarDatos(body: unknown) {
 	const resultado = categoria_scheme.safeParse(body);
-	if (!resultado.success) throw new BadRequestError();
-	return { nombre: resultado.data.nombre, descripcion: resultado.data.descripcion };
+	if (!resultado.success)
+		throw new BadRequestError("Revisá el nombre, la descripción, el SVG y el color del marcador.");
+	const icono = limpiarSvg(resultado.data.icono);
+	return { ...resultado.data, icono, icono_version: versionIcono(icono) };
 }
 
 export async function listar() {
 	const categorias = await repository.listar();
-	return { categorias, total: categorias.length };
+	return { categorias: categorias.map(categoriaPublica), total: categorias.length };
 }
 
 export async function buscar(id: number) {
 	const categoria = await repository.buscar(id);
 	if (!categoria) throw new NotFoundError();
-	return categoria;
+	return categoriaPublica(categoria);
 }
 
 export async function crear(body: unknown) {
@@ -43,4 +46,14 @@ export async function eliminar(id: number) {
 	const { _count } = await buscar(id);
 	if (_count.eventos || _count.ubicaciones) throw new ConflictError();
 	await repository.eliminar(id);
+}
+
+export const vistaPrevia = (body: unknown) => ({
+	icono: limpiarSvg((body as { icono?: unknown } | null)?.icono),
+});
+
+export async function obtenerIcono(id: number) {
+	const categoria = await repository.buscarIcono(id);
+	if (!categoria?.icono) throw new NotFoundError();
+	return { svg: categoria.icono, version: versionIcono(categoria.icono) };
 }

@@ -89,6 +89,9 @@ model Categoria {
   id          Int         @id @default(autoincrement())
   nombre      String      @unique @db.VarChar(100)
   descripcion String?     @db.VarChar(255)
+  icono       String?     @db.Text
+  icono_version String?   @db.Char(16)
+  color       String      @default("#2563eb") @db.Char(7)
   eventos     Evento[]
   ubicaciones Ubicacion[]
 

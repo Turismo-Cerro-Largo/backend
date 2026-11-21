@@ -4,6 +4,7 @@ import { borrar_publicos } from "../../middleware/Archivos.js";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../configuracion/AppError.js";
 import { idValido } from "../shared/parametros.js";
 import * as eventosRepository from "./eventos.repository.js";
+import { categoriaPublica } from "../categorias/categoria-svg.js";
 import type { EstadoEvento } from "../../configuracion/generated/prisma/enums.js";
 
 export function fechaFiltro(valor: string | undefined, fin = false) {
@@ -54,7 +55,9 @@ export async function listarEventos(query: {
 		limit,
 		skip: offset ?? (pagina - 1) * limit,
 	});
-	return eventos.map(serializarEvento);
+	return eventos.map((evento) =>
+		serializarEvento({ ...evento, categoria: categoriaPublica(evento.categoria) }),
+	);
 }
 
 export async function detalleEvento(valor: string) {
@@ -62,7 +65,7 @@ export async function detalleEvento(valor: string) {
 	if (!id) throw new NotFoundError();
 	const evento = await eventosRepository.buscarPublicado(id);
 	if (!evento) throw new NotFoundError("Evento no disponible.");
-	return serializarEvento(evento);
+	return serializarEvento({ ...evento, categoria: categoriaPublica(evento.categoria) });
 }
 
 const estados = [

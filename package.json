@@ -28,6 +28,7 @@
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "^7.10.1",
+    "@xmldom/xmldom": "^0.9.12",
     "dotenv": "^17.4.2",
     "hono": "^4.13.5",
     "nodemailer": "^10.1.7",

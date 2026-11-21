@@ -2,6 +2,7 @@ import * as ubicacionRepository from "../ubicaciones/ubicaciones.repository.js";
 import * as comentarioRepository from "../comentarios/comentarios.repository.js";
 import { BadRequestError, NotFoundError } from "../../configuracion/AppError.js";
 import { idValido } from "../shared/parametros.js";
+import { categoriaPublica } from "../categorias/categoria-svg.js";
 
 export const camposLugar = {
 	id: true,
@@ -14,7 +15,7 @@ export const camposLugar = {
 	sitio_web: true,
 	latitud: true,
 	longitud: true,
-	categoria: { select: { id: true, nombre: true } },
+	categoria: { select: { id: true, nombre: true, color: true, icono_version: true } },
 	recursos: { orderBy: { orden: "asc" }, select: { id: true, tipo: true, descripcion: true } },
 } as const;
 
@@ -34,7 +35,12 @@ export async function listar(query: Record<string, string | undefined>) {
 		estado: "PUBLICADO" as const,
 		...(localidad ? { localidad } : {}),
 		...(buscar
-			? { OR: [{ nombre: { contains: buscar, mode: "insensitive" as const } }, { localidad: { contains: buscar, mode: "insensitive" as const } }] }
+			? {
+					OR: [
+						{ nombre: { contains: buscar, mode: "insensitive" as const } },
+						{ localidad: { contains: buscar, mode: "insensitive" as const } },
+					],
+				}
 			: {}),
 	};
 	const [lugares, total] = await Promise.all([
@@ -47,7 +53,12 @@ export async function listar(query: Record<string, string | undefined>) {
 		}),
 		ubicacionRepository.count({ where }),
 	]);
-	return { lugares, total, pagina, porPagina: 12 };
+	return {
+		lugares: lugares.map((lugar) => ({ ...lugar, categoria: categoriaPublica(lugar.categoria) })),
+		total,
+		pagina,
+		porPagina: 12,
+	};
 }
 
 export async function detalle(valorId: string) {
@@ -78,7 +89,7 @@ export async function detalle(valorId: string) {
 		}),
 	]);
 	return {
-		lugar,
+		lugar: { ...lugar, categoria: categoriaPublica(lugar.categoria) },
 		comentarios,
 		promedio: valoraciones._avg.calificacion,
 		totalValoraciones: valoraciones._count.id,

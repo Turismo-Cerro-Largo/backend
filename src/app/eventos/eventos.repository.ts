@@ -8,7 +8,7 @@ const seleccionEvento = {
 	descripcion: true,
 	inicio: true,
 	fin: true,
-	categoria: true,
+	categoria: { select: { id: true, nombre: true, color: true, icono_version: true } },
 	lugar_evento: true,
 	latitud: true,
 	longitud: true,
@@ -46,7 +46,14 @@ export function listarPublicados({
 					? [{ OR: [{ fin: { gte: desde } }, { fin: null, inicio: { gte: desde } }] }]
 					: []),
 				...(buscar
-					? [{ OR: [{ titulo: { contains: buscar, mode: "insensitive" as const } }, { lugar_evento: { contains: buscar, mode: "insensitive" as const } }] }]
+					? [
+							{
+								OR: [
+									{ titulo: { contains: buscar, mode: "insensitive" as const } },
+									{ lugar_evento: { contains: buscar, mode: "insensitive" as const } },
+								],
+							},
+						]
 					: []),
 			],
 		},
@@ -71,7 +78,10 @@ export function listarAdministrables(
 		...(estado ? { estado } : {}),
 		...(buscar
 			? {
-					OR: [{ titulo: { contains: buscar, mode: "insensitive" as const } }, { descripcion: { contains: buscar, mode: "insensitive" as const } }],
+					OR: [
+						{ titulo: { contains: buscar, mode: "insensitive" as const } },
+						{ descripcion: { contains: buscar, mode: "insensitive" as const } },
+					],
 				}
 			: {}),
 	};
@@ -114,7 +124,10 @@ export function listarCalendario(
 		...(estado ? { estado } : {}),
 		...(buscar
 			? {
-					OR: [{ titulo: { contains: buscar, mode: "insensitive" as const } }, { descripcion: { contains: buscar, mode: "insensitive" as const } }],
+					OR: [
+						{ titulo: { contains: buscar, mode: "insensitive" as const } },
+						{ descripcion: { contains: buscar, mode: "insensitive" as const } },
+					],
 				}
 			: {}),
 	};
