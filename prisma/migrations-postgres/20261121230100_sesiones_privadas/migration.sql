@@ -1,0 +1,2 @@
+ALTER TABLE "sesion" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "sesion" FROM anon, authenticated;

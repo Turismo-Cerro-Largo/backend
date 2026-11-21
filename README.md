@@ -22,6 +22,8 @@ Para probar login, registro y solicitud de recuperación, configurá `TURNSTILE_
 
 `pnpm test` ejecuta las pruebas, `pnpm build` compila la API y `pnpm dev:worker` inicia Wrangler localmente.
 
+La cookie `session` contiene únicamente un ID aleatorio. PostgreSQL guarda su hash, la cuenta y las fechas de creación, autenticación, última verificación, vencimiento y revocación. Las sesiones duran siete días; cerrar sesión, bloquear la cuenta o cambiar la contraseña invalida el acceso. El cambio desde las cookies anteriores requiere iniciar sesión nuevamente.
+
 ## Organización de las rutas
 
 Las rutas se montan bajo `/api` desde [`src/app/app-router.ts`](src/app/app-router.ts).

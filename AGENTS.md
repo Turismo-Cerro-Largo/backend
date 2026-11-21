@@ -1,5 +1,11 @@
 # Cerro Largo 360 · Backend
 
+## Sesiones en cloud-2
+
+Esta rama usa Cloudflare Workers con `nodejs_compat`, PostgreSQL en Supabase mediante Hyperdrive y Supabase Storage. Conservá sus adaptaciones al trasladar cambios desde `loca`.
+
+`src/app/sesiones/` guarda sesiones en PostgreSQL. La cookie `session` lleva un ID aleatorio de 43 caracteres; la base guarda únicamente su hash y las fechas de creación, autenticación, verificación, vencimiento y revocación. Logout revoca la fila; bloqueo, contraseña y `version_sesion` se verifican con la cuenta vigente. La duración es de siete días y las cookies anteriores exigen volver a entrar. `Session.ts` comparte una lectura por petición. Las migraciones de producción están en `prisma/migrations-postgres`.
+
 ## Alcance y desarrollo local
 
 Esta guía describe la rama `loca`. La API usa Node.js, Hono, TypeScript ESM, Zod, Prisma con el adaptador MariaDB, Argon2 y Nodemailer. El frontend SvelteKit vive en el repositorio hermano.
