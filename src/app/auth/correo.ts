@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { connect } from "node:tls";
 import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
+import { correoRecuperacion, correoVerificacion } from "./plantillas-correo.js";
 
 const socketGmail: NonNullable<SMTPTransport.Options["getSocket"]> = (_opciones, callback) => {
 	const socket = connect({ host: "smtp.gmail.com", port: 465, servername: "smtp.gmail.com", rejectUnauthorized: true });
@@ -68,7 +69,7 @@ export async function enviarRecuperacion(email: string, token: string) {
 		},
 		to: email,
 		subject: "Recuperá tu acceso a Cerro Largo 360",
-		text: `Recibimos una solicitud para cambiar tu contraseña.\n\nAbrí este enlace en los próximos 20 minutos:\n${enlace}\n\nSolo se puede usar una vez. Si no lo solicitaste, ignorá este mensaje; tu contraseña no cambió.`,
+		...correoRecuperacion(enlace),
 	};
 	if (process.env.MAIL_MODE === "local") {
 		const dir = path.resolve(".local-mail");
@@ -115,17 +116,7 @@ export async function enviarCodigoRegistro(email: string, codigo: string) {
 		},
 		to: email,
 		subject: "Verificá tu cuenta - Cerro Largo 360",
-		text: `
-¡Bienvenido a Cerro Largo 360!
-
-Tu código de verificación es:
-
-${codigo}
-
-Tenés 15 minutos para ingresarlo en nuestra web.
-
-Si no solicitaste esta cuenta, ignorá este correo.
-        `.trim(),
+		...correoVerificacion(codigo),
 	};
 
 	// Conserva la modalidad local para pruebas.

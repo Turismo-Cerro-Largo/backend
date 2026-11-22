@@ -26,6 +26,8 @@ describe("mailer de Google", () => {
         expect(mensaje.to).toBe("destino@example.com");
         expect(mensaje.text).toContain("https://turismo.example.com/restablecer-contrasena#token=abc123");
         expect(mensaje.text).not.toContain("abcdefghijklmnop");
+        expect(mensaje.html).toContain('Elegir una nueva contraseña');
+        expect(mensaje.html).not.toContain('abcdefghijklmnop');
         expect(mailer.close).toHaveBeenCalledOnce();
     });
     it("no intenta enviar con configuración incompleta o correo desactivado", async () => {

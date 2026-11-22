@@ -79,7 +79,7 @@ export async function solicitar(json: unknown) {
 		admitirIntento("correo:" + datos.data.email, 3) && admitirIntento("envios-global", 100);
 	if (permitido && pendientes < 10) {
 		pendientes++;
-		void procesar(datos.data.email)
+		await procesar(datos.data.email)
 			.catch(() =>
 				console.error("Falló una entrega de recuperación; revisar el servicio de correo."),
 			)
