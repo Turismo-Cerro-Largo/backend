@@ -1,4 +1,5 @@
 import * as ubicacionRepository from "../ubicaciones/ubicaciones.repository.js";
+import { categoriaPublica } from "../categorias/categoria-svg.js";
 import { recursoVisible, type ObtenerSesion } from "./acceso-recursos.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,12 +31,17 @@ export async function lugaresMapa(query: Record<string, string | undefined>) {
 			localidad: true,
 			latitud: true,
 			longitud: true,
-			categoria: { select: { nombre: true } },
+			categoria: { select: { id: true, nombre: true, color: true, icono_version: true } },
 		},
 		orderBy: [{ nombre: "asc" }, { id: "asc" }],
 		take: 501,
 	});
-	return { lugares: lugares.slice(0, 500), limitado: lugares.length > 500 };
+	return {
+		lugares: lugares
+			.slice(0, 500)
+			.map((lugar) => ({ ...lugar, categoria: categoriaPublica(lugar.categoria) })),
+		limitado: lugares.length > 500,
+	};
 }
 
 export async function servirRecurso(

@@ -46,3 +46,5 @@ privados
 
 # npm se usa solo como comprobacion auxiliar; el proyecto usa pnpm
 package-lock.json
+.wrangler/
+supabase/.temp/

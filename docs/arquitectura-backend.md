@@ -42,8 +42,9 @@ actualizar el frontend y preparar una transición.
 1. En la app: registro, CORS con orígenes explícitos, verificación de Origin en
    mutaciones y cabeceras de seguridad.
 2. En cada ruta privada: RequerirTurista, RequerirAdministrador o
-   RequerirOrganizadorAprobado. La sesión se firma y el rol se obtiene de la
-   cuenta actual en DB; los dos últimos verifican tipo/estado cuando corresponde.
+   RequerirOrganizadorAprobado. La cookie lleva un ID aleatorio; el hash del ID,
+   la cuenta y las fechas de la sesión se guardan en la tabla sesion. El rol se
+   obtiene de la cuenta actual en DB; los dos últimos verifican tipo/estado cuando corresponde.
 3. En rutas con cuerpo: bodyLimitado antes de leer JSON o multipart.
 4. En cargas: ArchivosPublicos/ArchivosPrivados/ArchivosFotoPerfil, que validan extensión, MIME,
    firma y tamaño, guardan con nombres aleatorios y limpian archivos ante errores.

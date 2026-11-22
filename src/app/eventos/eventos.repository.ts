@@ -8,7 +8,7 @@ const seleccionEvento = {
 	descripcion: true,
 	inicio: true,
 	fin: true,
-	categoria: true,
+	categoria: { select: { id: true, nombre: true, color: true, icono_version: true } },
 	lugar_evento: true,
 	latitud: true,
 	longitud: true,

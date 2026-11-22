@@ -1,14 +1,13 @@
 import { origenRecuperacion } from "./correo.js";
 import { admitirIntento } from "./recuperacion.service.js";
 import { type Context, Hono } from "hono";
-import { deleteCookie } from "hono/cookie";
 import { BadRequestError, CuentaBloqueadaError } from "../../configuracion/AppError.js";
 import { ArchivosPrivados } from "../../middleware/Archivos.js";
 import { Google } from "../../middleware/Google.js";
 import { bodyLimitado } from "../../middleware/Limit.js";
 import { verificarTurnstile } from "../../middleware/Turnstile.js";
 import { VERSION_DOCUMENTOS_ORGANIZADOR } from "./auth.schema.js";
-import { crear_sesion, leerSesion } from "../../middleware/Session.js";
+import { cerrar_sesion, crear_sesion, leerSesion } from "../../middleware/Session.js";
 import * as servicio from "./auth.service.js";
 
 const app = new Hono();
@@ -80,7 +79,7 @@ app.get("/check", async (c) => {
 });
 
 app.on(["POST"], "/logout", async (c: Context) => {
-	deleteCookie(c, "session", { path: "/" });
+	await cerrar_sesion(c);
 	return c.json({ message: "Exito" }, 200);
 });
 

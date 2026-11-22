@@ -5,6 +5,8 @@ CREATE TABLE `usuario` (
     `apellidos` VARCHAR(100) NOT NULL,
     `email` VARCHAR(191) NOT NULL,
     `email_verificado` BOOLEAN NOT NULL DEFAULT true,
+    `estado_acceso` ENUM('ACTIVO', 'BLOQUEADO', 'ELIMINADO') NOT NULL DEFAULT 'ACTIVO',
+    `version_sesion` INTEGER NOT NULL DEFAULT 0,
     `departamento` VARCHAR(100) NULL,
     `localidad` VARCHAR(120) NULL,
     `foto_perfil` VARCHAR(255) NULL,
@@ -33,6 +35,8 @@ CREATE TABLE `organizador` (
     `departamento` VARCHAR(100) NULL,
     `email` VARCHAR(191) NOT NULL,
     `email_verificado` BOOLEAN NOT NULL DEFAULT true,
+    `estado_acceso` ENUM('ACTIVO', 'BLOQUEADO', 'ELIMINADO') NOT NULL DEFAULT 'ACTIVO',
+    `version_sesion` INTEGER NOT NULL DEFAULT 0,
     `telefono` VARCHAR(30) NOT NULL,
     `sitio_web` VARCHAR(500) NULL,
     `passhash` VARCHAR(255) NOT NULL,
@@ -204,6 +208,24 @@ CREATE TABLE `solicitud_recuperacion` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
+CREATE TABLE `sesion` (
+    `id_hash` CHAR(64) NOT NULL,
+    `id_usuario` INTEGER NULL,
+    `id_organizador` INTEGER NULL,
+    `firma_credenciales` CHAR(64) NOT NULL,
+    `creado_en` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `autenticada_en` DATETIME(3) NOT NULL,
+    `verificada_en` DATETIME(3) NOT NULL,
+    `expira_en` DATETIME(3) NOT NULL,
+    `revocada_en` DATETIME(3) NULL,
+
+    INDEX `sesion_id_usuario_revocada_en_idx`(`id_usuario`, `revocada_en`),
+    INDEX `sesion_id_organizador_revocada_en_idx`(`id_organizador`, `revocada_en`),
+    INDEX `sesion_expira_en_idx`(`expira_en`),
+    PRIMARY KEY (`id_hash`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
 CREATE TABLE `empresa_transporte` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `nombre` VARCHAR(150) NOT NULL,
@@ -287,6 +309,12 @@ ALTER TABLE `solicitud_recuperacion` ADD CONSTRAINT `solicitud_recuperacion_id_o
 
 -- AddForeignKey
 ALTER TABLE `solicitud_recuperacion` ADD CONSTRAINT `solicitud_recuperacion_id_usuario_fkey` FOREIGN KEY (`id_usuario`) REFERENCES `usuario`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `sesion` ADD CONSTRAINT `sesion_id_usuario_fkey` FOREIGN KEY (`id_usuario`) REFERENCES `usuario`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `sesion` ADD CONSTRAINT `sesion_id_organizador_fkey` FOREIGN KEY (`id_organizador`) REFERENCES `organizador`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `horario_omnibus` ADD CONSTRAINT `horario_omnibus_id_empresa_fkey` FOREIGN KEY (`id_empresa`) REFERENCES `empresa_transporte`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

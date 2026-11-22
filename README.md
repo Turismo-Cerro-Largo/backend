@@ -20,6 +20,8 @@ La API escucha en `http://localhost:4000`. Si ya tenés una base con datos, revi
 
 Para probar login, registro y solicitud de recuperación, configurá `TURNSTILE_SECRET_KEY`. Para enviar los correos de verificación y recuperación, usá `MAIL_MODE=gmail`, `GMAIL_USER` y `GMAIL_APP_PASSWORD`. El inicio de sesión con Google tiene sus propias credenciales.
 
+La cookie de sesión contiene solo un ID aleatorio. La tabla `sesion` guarda su hash y las fechas de creación, autenticación, última verificación, vencimiento y cierre. El logout revoca la sesión en el servidor. Después de aplicar esta migración hay que iniciar sesión nuevamente.
+
 `pnpm test` ejecuta las pruebas y `pnpm build` compila la API. La rama `cloud` contiene la configuración de Cloudflare Workers, D1 y Supabase Storage.
 
 ## Organización de las rutas

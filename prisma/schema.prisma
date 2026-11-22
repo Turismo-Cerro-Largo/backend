@@ -31,6 +31,7 @@ model Usuario {
   comentarios    Comentario[]
   favoritos      Favorito[]
   recuperaciones SolicitudRecuperacion[]
+  sesiones       Sesion[]
 
   @@index([email])
   @@index([departamento])
@@ -59,6 +60,7 @@ model Organizador {
   documentos          DocumentoOrganizador[]
   eventos             Evento[]
   recuperaciones      SolicitudRecuperacion[]
+  sesiones            Sesion[]
   
 
   @@index([email])
@@ -82,6 +84,9 @@ model Categoria {
   id          Int         @id @default(autoincrement())
   nombre      String      @unique @db.VarChar(100)
   descripcion String?     @db.VarChar(255)
+  icono       String?     @db.Text
+  icono_version String?   @db.Char(16)
+  color       String      @default("#2563eb") @db.Char(7)
   eventos     Evento[]
   ubicaciones Ubicacion[]
 
@@ -222,6 +227,25 @@ model SolicitudRecuperacion {
   @@index([id_usuario])
   @@index([id_organizador])
   @@map("solicitud_recuperacion")
+}
+
+model Sesion {
+  id_hash              String       @id @db.Char(64)
+  id_usuario           Int?
+  id_organizador       Int?
+  firma_credenciales   String       @db.Char(64)
+  creado_en            DateTime     @default(now()) @db.DateTime(3)
+  autenticada_en       DateTime     @db.DateTime(3)
+  verificada_en        DateTime     @db.DateTime(3)
+  expira_en            DateTime     @db.DateTime(3)
+  revocada_en          DateTime?    @db.DateTime(3)
+  usuario              Usuario?     @relation(fields: [id_usuario], references: [id], onDelete: Cascade)
+  organizador          Organizador? @relation(fields: [id_organizador], references: [id], onDelete: Cascade)
+
+  @@index([id_usuario, revocada_en])
+  @@index([id_organizador, revocada_en])
+  @@index([expira_en])
+  @@map("sesion")
 }
 
 model EmpresaTransporte {
