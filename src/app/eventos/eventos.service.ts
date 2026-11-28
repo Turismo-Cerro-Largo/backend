@@ -248,6 +248,7 @@ export async function crearEvento(
 
 		const evento = await eventosRepository.crear({
 			data: {
+				redes_sociales: datos.data.redes_sociales,
 				titulo: datos.data.titulo,
 				descripcion: datos.data.descripcion,
 				inicio: new Date(datos.data.inicio),
@@ -315,7 +316,8 @@ export async function editarEvento(
 					actualizado_en: existente.actualizado_en,
 				},
 				data: {
-					titulo: datos.data.titulo,
+					redes_sociales: datos.data.redes_sociales,
+				titulo: datos.data.titulo,
 					descripcion: datos.data.descripcion,
 					inicio: new Date(datos.data.inicio),
 					fin: datos.data.fin ? new Date(datos.data.fin) : null,
@@ -440,6 +442,7 @@ function validarDatos(datos: Datos) {
 		throw new BadRequestError("Los datos de contacto son demasiado largos.");
 
 	return {
+		redes_sociales: datos.redes_sociales,
 		titulo: datos.titulo,
 		descripcion: datos.descripcion,
 		inicio,

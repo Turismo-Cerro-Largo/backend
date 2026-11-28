@@ -222,6 +222,7 @@ model Evento {
   longitud       Decimal?     @db.Decimal(10, 7)
   es_gratuito    Boolean      @default(false)
   precio         Decimal?     @db.Decimal(10, 2)
+  redes_sociales Json?
   contacto       String?      @db.VarChar(255)
   estado         EstadoEvento @default(BORRADOR)
   motivo_rechazo String?      @db.Text

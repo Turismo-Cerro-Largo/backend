@@ -23,6 +23,7 @@ export function mensajeFormulario(issues: readonly { path: PropertyKey[] }[]) {
 		telefono: "teléfono",
 		correo: "correo electrónico",
 		redes: "redes sociales",
+        redes_sociales: "enlaces de redes sociales (revisá el tipo y la URL)",
 		accion: "acción de guardado",
 	};
 	const nombres = [

@@ -1,3 +1,4 @@
+import { redesSocialesSchema } from "./eventos-redes.js";
 // src/app/eventos/eventos.scheme.ts
 import z from "zod";
 
@@ -31,6 +32,7 @@ export const eventos_formulario_scheme = z
 		telefono: z.string().trim().max(30).default(""),
 		correo: z.union([z.literal(""), z.email().max(100)]).default(""),
 		redes: z.string().trim().max(80).default(""),
+        redes_sociales: redesSocialesSchema,
 		accion: z.enum(["borrador", "revision"]),
 	})
 	.superRefine((d, ctx) => {

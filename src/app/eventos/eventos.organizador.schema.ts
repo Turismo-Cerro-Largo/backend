@@ -1,3 +1,4 @@
+import { redesSocialesSchema } from "./eventos-redes.js";
 import { z } from "zod";
 
 export const formulario = z.object({
@@ -16,6 +17,7 @@ export const formulario = z.object({
 	telefono: z.string().trim().max(30).default(""),
 	correo: z.union([z.literal(""), z.email()]).default(""),
 	redes: z.string().trim().max(80).default(""),
+        redes_sociales: redesSocialesSchema,
 	accion: z.enum(["borrador", "revision"]),
 });
 

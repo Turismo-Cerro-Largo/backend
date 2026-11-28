@@ -17,6 +17,7 @@ const seleccionEvento = {
 	es_gratuito: true,
 	precio: true,
 	contacto: true,
+	redes_sociales: true,
 	recursos: {
 		orderBy: { orden: "asc" as const },
 		select: { id: true, tipo: true, descripcion: true },
