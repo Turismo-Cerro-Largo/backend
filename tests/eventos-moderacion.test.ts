@@ -27,6 +27,24 @@ describe("Edición y moderación de eventos",()=>{
   await editarPropio(datos,"2",sesion,["archivo.jpg"]);
   expect(repo.editar.mock.calls[0][0].data.recursos.create[0].orden).toBe(1);
  });
+ it("conserva entrada a confirmar al editar un publicado sin importe",async()=>{
+  const r=await editarPropio({...datos,es_gratuito:"false",precio:"",precio_a_confirmar:"true"},"15",sesion,[]);
+  expect(r.evento.estado).toBe("PENDIENTE_REVISION");
+  expect(r.evento.es_gratuito).toBe(false);
+  expect(r.evento.precio).toBeNull();
+ });
+ it("el editor anterior admite precio a confirmar sin marcarlo gratuito",async()=>{
+  await editarEvento({...datos,es_gratuito:"false",precio:"",precio_a_confirmar:"true"},"15",sesion,[]);
+  expect(repo.editar.mock.calls[0][0].data).toMatchObject({es_gratuito:false,precio:null,estado:"PENDIENTE_REVISION"});
+ });
+ it("un precio faltante de entrada paga identifica el campo en lugar de Bad Request",async()=>{
+  await expect(editarEvento({...datos,es_gratuito:"false",precio:""},"15",sesion,[])).rejects.toMatchObject({statusCode:400,message:expect.stringContaining("precio")});
+  expect(repo.editar).not.toHaveBeenCalled();
+ });
+ it("conserva el importe cuando la entrada es paga",async()=>{
+  const r=await editarPropio({...datos,es_gratuito:"false",precio:"150",precio_a_confirmar:"false"},"15",sesion,[]);
+  expect(r.evento.precio).toBe(150);
+ });
  it("el endpoint anterior también vuelve a revisión",async()=>{
   await editarEvento(datos,"2",sesion,[]);
   expect(repo.editar.mock.calls[0][0].data.estado).toBe("PENDIENTE_REVISION");

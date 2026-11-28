@@ -23,6 +23,7 @@ export const eventos_formulario_scheme = z
 			.default("")
 			.refine((s) => s === "" || (Number(s) >= -180 && Number(s) <= 180)),
 		es_gratuito: z.enum(["true", "false"]),
+		precio_a_confirmar: z.enum(["true", "false"]).default("false"),
 		precio: z
 			.string()
 			.default("")
@@ -35,7 +36,7 @@ export const eventos_formulario_scheme = z
 	.superRefine((d, ctx) => {
 		if (d.fin !== "" && Date.parse(d.fin) < Date.parse(d.inicio))
 			ctx.addIssue({ code: "custom", path: ["fin"] });
-		if (d.es_gratuito === "false" && d.precio === "")
+		if (d.es_gratuito === "false" && d.precio_a_confirmar !== "true" && d.precio === "")
 			ctx.addIssue({ code: "custom", path: ["precio"] });
 		if ((d.latitud === "") !== (d.longitud === ""))
 			ctx.addIssue({ code: "custom", path: ["latitud"] });
