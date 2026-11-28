@@ -11,6 +11,7 @@ export const formulario = z.object({
 	latitud: z.string().default(""),
 	longitud: z.string().default(""),
 	es_gratuito: z.enum(["true", "false"]),
+	precio_a_confirmar: z.enum(["true", "false"]).default("false"),
 	precio: z.string().default(""),
 	telefono: z.string().trim().max(30).default(""),
 	correo: z.union([z.literal(""), z.email()]).default(""),

@@ -8,7 +8,7 @@ import {
 	NotFoundError,
 } from "../../configuracion/AppError.js";
 import { limpiarArchivosCuenta } from "../shared/limpiar-archivos-cuenta.js";
-import { accionAlEditar } from "./eventos-edicion.js";
+import { accionAlEditar, mensajeFormulario } from "./eventos-edicion.js";
 import { idValido } from "../shared/parametros.js";
 import * as eventosRepository from "./eventos.repository.js";
 import { categoriaPublica } from "../categorias/categoria-svg.js";
@@ -244,7 +244,7 @@ export async function crearEvento(
 	try {
 		const datos = eventos_formulario_scheme.safeParse(formularioRecibido);
 
-		if (!datos.success) throw new BadRequestError();
+		if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
 
 		const evento = await eventosRepository.crear({
 			data: {
@@ -257,7 +257,10 @@ export async function crearEvento(
 				latitud: datos.data.latitud || null,
 				longitud: datos.data.longitud || null,
 				es_gratuito: datos.data.es_gratuito === "true",
-				precio: datos.data.es_gratuito === "true" ? null : datos.data.precio || null,
+				precio:
+					datos.data.es_gratuito === "true" || datos.data.precio_a_confirmar === "true"
+						? null
+						: datos.data.precio || null,
 				contacto:
 					[datos.data.telefono, datos.data.correo, datos.data.redes].filter(Boolean).join(" | ") ||
 					null,
@@ -292,7 +295,7 @@ export async function editarEvento(
 
 		const datos = eventos_formulario_scheme.safeParse(formularioRecibido);
 
-		if (!datos.success) throw new BadRequestError();
+		if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
 
 		const existente = await eventosRepository.buscar({
 			where: { id: Number(id), id_organizador: Number(sesion.id) },
@@ -321,7 +324,10 @@ export async function editarEvento(
 					latitud: datos.data.latitud || null,
 					longitud: datos.data.longitud || null,
 					es_gratuito: datos.data.es_gratuito === "true",
-					precio: datos.data.es_gratuito === "true" ? null : datos.data.precio || null,
+					precio:
+						datos.data.es_gratuito === "true" || datos.data.precio_a_confirmar === "true"
+							? null
+							: datos.data.precio || null,
 					contacto:
 						[datos.data.telefono, datos.data.correo, datos.data.redes]
 							.filter(Boolean)
@@ -365,7 +371,7 @@ export async function cambiarEstado(json: unknown, id: string) {
 
 	const datos = eventos_estado_scheme.safeParse(json);
 
-	if (!datos.success) throw new BadRequestError();
+	if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
 
 	if (
 		!(await eventosRepository.buscarId({
@@ -406,7 +412,8 @@ function validarDatos(datos: Datos) {
 	if ((latitud === null) !== (longitud === null)) {
 		throw new BadRequestError("Ingresá ambas coordenadas.");
 	}
-	const precio = datos.precio.trim() ? Number(datos.precio) : null;
+	const precio =
+		datos.precio_a_confirmar === "true" ? null : datos.precio.trim() ? Number(datos.precio) : null;
 	if (precio !== null && (!Number.isFinite(precio) || precio < 0 || precio > 99999999.99)) {
 		throw new BadRequestError("Precio inválido.");
 	}
@@ -414,7 +421,11 @@ function validarDatos(datos: Datos) {
 		if (!datos.localidad || !datos.direccion || latitud === null || longitud === null) {
 			throw new BadRequestError("Para enviar a revisión, completá lugar y ubicación en el mapa.");
 		}
-		if (datos.es_gratuito === "false" && (precio === null || precio <= 0)) {
+		if (
+			datos.es_gratuito === "false" &&
+			datos.precio_a_confirmar !== "true" &&
+			(precio === null || precio <= 0)
+		) {
 			throw new BadRequestError("Ingresá un precio mayor a cero para entradas pagas.");
 		}
 	}
@@ -448,9 +459,7 @@ function validarDatos(datos: Datos) {
 function transformarBody(body: Record<string, unknown>) {
 	const parsed = formulario.safeParse(body);
 	if (!parsed.success) {
-		throw new BadRequestError(
-			"Revisá los datos del evento, la categoría, las fechas y el contacto.",
-		);
+		throw new BadRequestError(mensajeFormulario(parsed.error.issues));
 	}
 	return parsed.data;
 }
