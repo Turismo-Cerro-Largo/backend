@@ -258,3 +258,21 @@ export function listarCategorias<T extends Prisma.CategoriaFindManyArgs>(
 ) {
 	return prisma.categoria.findMany(args);
 }
+
+export function eliminarDefinitivamente(id: number) {
+	return prisma.$transaction(async (tx) => {
+		const evento = await tx.evento.findUnique({
+			where: { id },
+			select: { recursos: { select: { uri: true } } },
+		});
+		if (!evento) return null;
+		await tx.evento.delete({ where: { id } });
+		const uris = evento.recursos.map((recurso) => recurso.uri);
+		const compartidos = await tx.recurso.findMany({
+			where: { uri: { in: uris } },
+			select: { uri: true },
+		});
+		const usados = new Set(compartidos.map((recurso) => recurso.uri));
+		return uris.filter((uri) => !usados.has(uri));
+	});
+}

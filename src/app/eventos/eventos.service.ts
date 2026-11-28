@@ -1,7 +1,14 @@
 import { eventos_estado_scheme, eventos_formulario_scheme } from "./eventos.scheme.js";
 import { formulario, type Datos } from "./eventos.organizador.schema.js";
 import { borrar_publicos } from "../../middleware/Archivos.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../configuracion/AppError.js";
+import {
+	BadRequestError,
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+} from "../../configuracion/AppError.js";
+import { limpiarArchivosCuenta } from "../shared/limpiar-archivos-cuenta.js";
+import { accionAlEditar } from "./eventos-edicion.js";
 import { idValido } from "../shared/parametros.js";
 import * as eventosRepository from "./eventos.repository.js";
 import { categoriaPublica } from "../categorias/categoria-svg.js";
@@ -289,43 +296,51 @@ export async function editarEvento(
 
 		const existente = await eventosRepository.buscar({
 			where: { id: Number(id), id_organizador: Number(sesion.id) },
-			select: { estado: true, _count: { select: { recursos: true } } },
+			select: { estado: true, actualizado_en: true, _count: { select: { recursos: true } } },
 		});
 
 		if (!existente) throw new NotFoundError();
 
-		if (!["BORRADOR", "RECHAZADO"].includes(existente.estado)) throw new BadRequestError();
+		const accion = accionAlEditar(existente.estado, datos.data.accion);
 
-		const evento = await eventosRepository.editar({
-			where: { id: Number(id) },
-			data: {
-				titulo: datos.data.titulo,
-				descripcion: datos.data.descripcion,
-				inicio: new Date(datos.data.inicio),
-				fin: datos.data.fin ? new Date(datos.data.fin) : null,
-				lugar_evento:
-					[datos.data.localidad, datos.data.direccion].filter(Boolean).join(", ") || null,
-				latitud: datos.data.latitud || null,
-				longitud: datos.data.longitud || null,
-				es_gratuito: datos.data.es_gratuito === "true",
-				precio: datos.data.es_gratuito === "true" ? null : datos.data.precio || null,
-				contacto:
-					[datos.data.telefono, datos.data.correo, datos.data.redes].filter(Boolean).join(" | ") ||
-					null,
-				estado: datos.data.accion === "revision" ? "PENDIENTE_REVISION" : "BORRADOR",
-				motivo_rechazo: null,
-				id_categoria: datos.data.id_categoria,
-				recursos: {
-					createMany: {
-						data: archivos.map((uri, orden) => ({
-							uri: `/publicos/${uri}`,
-							orden: existente._count.recursos + orden,
-						})),
+		const evento = await eventosRepository
+			.editar({
+				where: {
+					id: Number(id),
+					id_organizador: Number(sesion.id),
+					estado: existente.estado,
+					actualizado_en: existente.actualizado_en,
+				},
+				data: {
+					titulo: datos.data.titulo,
+					descripcion: datos.data.descripcion,
+					inicio: new Date(datos.data.inicio),
+					fin: datos.data.fin ? new Date(datos.data.fin) : null,
+					lugar_evento:
+						[datos.data.localidad, datos.data.direccion].filter(Boolean).join(", ") || null,
+					latitud: datos.data.latitud || null,
+					longitud: datos.data.longitud || null,
+					es_gratuito: datos.data.es_gratuito === "true",
+					precio: datos.data.es_gratuito === "true" ? null : datos.data.precio || null,
+					contacto:
+						[datos.data.telefono, datos.data.correo, datos.data.redes]
+							.filter(Boolean)
+							.join(" | ") || null,
+					estado: accion === "revision" ? "PENDIENTE_REVISION" : "BORRADOR",
+					motivo_rechazo: null,
+					id_categoria: datos.data.id_categoria,
+					recursos: {
+						createMany: {
+							data: archivos.map((uri, orden) => ({
+								uri: `/publicos/${uri}`,
+								orden: existente._count.recursos + orden,
+							})),
+						},
 					},
 				},
-			},
-			include: { recursos: { orderBy: { orden: "asc" } } },
-		});
+				include: { recursos: { orderBy: { orden: "asc" } } },
+			})
+			.catch(conflictoEdicion);
 
 		return evento;
 	} catch (e) {
@@ -535,27 +550,54 @@ export async function editarPropio(
 	if (!Number.isInteger(id) || id <= 0) throw new BadRequestError("Identificador inválido.");
 	const actual = await eventosRepository.buscar({
 		where: { id, id_organizador: idOrganizador(sesion) },
-		select: { id: true, estado: true },
+		select: {
+			id: true,
+			estado: true,
+			actualizado_en: true,
+			_count: { select: { recursos: true } },
+		},
 	});
 	if (!actual) throw new NotFoundError("No se encontró el evento.");
-	if (!["BORRADOR", "RECHAZADO"].includes(actual.estado)) {
-		throw new ForbiddenError("Solo podés editar borradores o eventos rechazados.");
-	}
-	const datos = validarDatos(transformarBody(formularioRecibido));
+	const recibidos = transformarBody(formularioRecibido);
+	recibidos.accion = accionAlEditar(actual.estado, recibidos.accion);
+	const datos = validarDatos(recibidos);
 	await verificarCategoria(datos.id_categoria);
-	const evento = await eventosRepository.editar({
-		where: { id },
-		data: {
-			...datos,
-			recursos: {
-				create: recursos.map((nombre, indice) => ({
-					uri: `/api/archivos/publicos/${nombre}`,
-					tipo: "IMAGEN" as const,
-					orden: Date.now() + indice,
-				})),
+	const evento = await eventosRepository
+		.editar({
+			where: {
+				id,
+				id_organizador: idOrganizador(sesion),
+				estado: actual.estado,
+				actualizado_en: actual.actualizado_en,
 			},
-		},
-		include: incluir,
-	});
+			data: {
+				...datos,
+				recursos: {
+					create: recursos.map((nombre, indice) => ({
+						uri: `/api/archivos/publicos/${nombre}`,
+						tipo: "IMAGEN" as const,
+						orden: actual._count.recursos + indice,
+					})),
+				},
+			},
+			include: incluir,
+		})
+		.catch(conflictoEdicion);
 	return { evento };
+}
+
+export async function eliminarAdmin(valorId: string) {
+	const id = idValido(valorId);
+	if (!id) throw new BadRequestError("Identificador inválido.");
+	const archivos = await eventosRepository.eliminarDefinitivamente(id);
+	if (!archivos) throw new NotFoundError("No se encontró el evento.");
+	await limpiarArchivosCuenta({ recursos: archivos });
+}
+
+function conflictoEdicion(error: unknown): never {
+	if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025")
+		throw new ConflictError(
+			"El evento cambió mientras lo editabas. Recargá la página e intentá nuevamente.",
+		);
+	throw error;
 }
