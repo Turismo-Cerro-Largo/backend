@@ -15,22 +15,8 @@ const respuesta = {
 
 const digest = (v: string) => createHash("sha256").update(v).digest("hex");
 
-const intentos = new Map<string, { n: number; hasta: number }>();
-
-export function admitirIntento(clave: string, limite: number, ventana = 15 * 60 * 1000) {
-	const ahora = Date.now();
-	for (const [k, v] of intentos) if (v.hasta <= ahora) intentos.delete(k);
-	const k = digest(clave),
-		entrada = intentos.get(k);
-	if (entrada) {
-		if (entrada.n >= limite) return false;
-		entrada.n++;
-		return true;
-	}
-	if (intentos.size >= 10000) return false;
-	intentos.set(k, { n: 1, hasta: ahora + ventana });
-	return true;
-}
+import { admitirIntento } from "../../services/rate-limit.service.js";
+export { admitirIntento };
 
 let pendientes = 0;
 
@@ -76,7 +62,7 @@ export async function solicitar(json: unknown) {
 		};
 	origenRecuperacion();
 	const permitido =
-		admitirIntento("correo:" + datos.data.email, 3) && admitirIntento("envios-global", 100);
+		(await admitirIntento("correo:" + datos.data.email, 3)) && (await admitirIntento("envios-global", 100));
 	if (permitido && pendientes < 10) {
 		pendientes++;
 		await procesar(datos.data.email)
@@ -97,8 +83,8 @@ export async function confirmar(json: unknown) {
 			"Revisá el enlace y usá entre 8 y 32 caracteres, con mayúscula y minúscula.",
 		);
 	if (
-		!admitirIntento("confirmaciones-global", 100) ||
-		!admitirIntento("token:" + datos.data.token, 5)
+		!(await admitirIntento("confirmaciones-global", 100)) ||
+		!(await admitirIntento("token:" + datos.data.token, 5))
 	)
 		return {
 			datos: { message: "Demasiados intentos. Esperá unos minutos." },

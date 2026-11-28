@@ -1,3 +1,4 @@
+import { limitarAuthPorIP } from "../middleware/RateLimit.js";
 import { Hono } from "hono";
 import { AuthRoute } from "./auth/auth.controller.js";
 import { OrganizadorRoute } from "./organizadores/organizador.controller.js";
@@ -28,6 +29,7 @@ import { PublicoRoute } from "./catalogo/catalogo.controller.js";
 import { consultarHorarios } from "./transporte/horarios.controller.js";
 
 const app = new Hono().basePath("/api");
+app.use("/auth/*", limitarAuthPorIP);
 
 app.route("/auth/verificacion", VerificacionRoute);
 app.route("/auth/recuperacion", RecuperacionRoute);

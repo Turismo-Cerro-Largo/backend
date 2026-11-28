@@ -83,7 +83,7 @@ export async function confirmar(json: unknown) {
 	const { email, codigo } = datos.data;
 
 	// Limitar intentos.
-	if (!admitirIntento(`codigo:${email}`, 12) || !admitirIntento("codigos-global", 300)) {
+	if (!(await admitirIntento(`codigo:${email}`, 12)) || !(await admitirIntento("codigos-global", 300))) {
 		return {
 			datos: {
 				message: "Demasiados intentos. Esperá unos minutos.",
@@ -156,7 +156,7 @@ export async function reenviar(json: unknown) {
 	const { email } = datos.data;
 
 	// Limitar solicitudes de reenvío.
-	if (!admitirIntento(`reenvio:${email}`, 3) || !admitirIntento("reenvios-global", 100)) {
+	if (!(await admitirIntento(`reenvio:${email}`, 3)) || !(await admitirIntento("reenvios-global", 100))) {
 		return {
 			datos: {
 				message: "Demasiadas solicitudes. Intentá más tarde.",

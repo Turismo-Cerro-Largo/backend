@@ -1,5 +1,4 @@
 import { origenRecuperacion } from "./correo.js";
-import { admitirIntento } from "./recuperacion.service.js";
 import { type Context, Hono } from "hono";
 import { BadRequestError, CuentaBloqueadaError } from "../../configuracion/AppError.js";
 import { ArchivosPrivados } from "../../middleware/Archivos.js";
@@ -15,11 +14,6 @@ const app = new Hono();
 app.post(
 	"/login",
 	bodyLimitado(32, "KB"),
-	async (c, next) => {
-		if (!admitirIntento("login-global", 500))
-			return c.json({ message: "Demasiados intentos. Esperá unos minutos." }, 429);
-		await next();
-	},
 	verificarTurnstile("login"),
 	async (c) => {
 		const resultado = await servicio.iniciarSesion(await c.req.parseBody());

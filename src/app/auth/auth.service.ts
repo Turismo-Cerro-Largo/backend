@@ -21,7 +21,7 @@ import { correoConfigurado } from "./correo.js";
 export async function iniciarSesion(body: unknown) {
 	// Verificar el formulario
 	const datos = auth_usuario_login_scheem.safeParse(body);
-	if (datos.success && !admitirIntento("login:" + datos.data.email.toLowerCase(), 20))
+	if (datos.success && !(await admitirIntento("login:" + datos.data.email.toLowerCase(), 20)))
 		return {
 			datos: { message: "Demasiados intentos. Esperá unos minutos." },
 			status: 429 as const,
@@ -103,8 +103,8 @@ export async function registrarTurista(body: unknown) {
 	}
 
 	if (
-		!admitirIntento(`registro:${datos.data.email}`, 3) ||
-		!admitirIntento("registros-global", 100)
+		!(await admitirIntento(`registro:${datos.data.email}`, 3)) ||
+		!(await admitirIntento("registros-global", 100))
 	) {
 		return {
 			datos: {
@@ -174,8 +174,8 @@ export async function registrarOrganizador(body: unknown, frente: string, dorso:
 		}
 
 		if (
-			!admitirIntento(`registro:${datos.data.email}`, 3) ||
-			!admitirIntento("registros-global", 100)
+			!(await admitirIntento(`registro:${datos.data.email}`, 3)) ||
+			!(await admitirIntento("registros-global", 100))
 		) {
 			return {
 				datos: {

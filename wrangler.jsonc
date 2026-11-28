@@ -12,6 +12,8 @@
       "id": "f2857278e52c47fba8226b0d999e0bb5"
     }
   ],
+  "durable_objects": { "bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiter" }] },
+  "migrations": [{ "tag": "v1-rate-limiter", "new_sqlite_classes": ["RateLimiter"] }],
   "vars": {
     "NODE_ENV": "production",
     "APP_PUBLIC_URL": "https://cerrolargo360.vercel.app",
