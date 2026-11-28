@@ -1,8 +1,10 @@
+import { slugEvento } from "./eventos-slug.js";
 import type { Prisma } from "../../configuracion/generated/prisma/client.js";
 import { prisma } from "../../configuracion/db.js";
 import type { EstadoEvento } from "../../configuracion/generated/prisma/enums.js";
 
 const seleccionEvento = {
+	slug: true,
 	id: true,
 	titulo: true,
 	descripcion: true,
@@ -64,8 +66,41 @@ export function listarPublicados({
 	});
 }
 
-export function buscarPublicado(id: number) {
-	return prisma.evento.findFirst({ where: { id, estado: "PUBLICADO" }, select: seleccionEvento });
+export function buscarPublicado(valor: number | string) {
+	return prisma.evento.findFirst({
+		where: {
+			...(typeof valor === "number" ? { id: valor } : { slug: valor }),
+			estado: "PUBLICADO",
+		},
+		select: seleccionEvento,
+	});
+}
+export async function asignarSlug<T extends { id: number; titulo: string; slug: string | null }>(
+	evento: T,
+): Promise<T & { slug: string }> {
+	if (evento.slug) return { ...evento, slug: evento.slug };
+	const base = slugEvento(evento.titulo);
+	for (let intento = 1; intento <= 100; intento++) {
+		const slug = intento === 1 ? base : base + "-" + intento;
+		try {
+			const actualizado = await prisma.evento.updateMany({
+				where: { id: evento.id, slug: null },
+				data: { slug },
+			});
+			if (actualizado.count) return { ...evento, slug };
+			const vigente = await prisma.evento.findUniqueOrThrow({
+				where: { id: evento.id },
+				select: { slug: true },
+			});
+			if (vigente.slug) return { ...evento, slug: vigente.slug };
+		} catch (error) {
+			if (
+				!(typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+			)
+				throw error;
+		}
+	}
+	throw new Error("No se pudo asignar una URL al evento.");
 }
 
 export function listarAdministrables(
@@ -176,10 +211,29 @@ export function listar<T extends Prisma.EventoFindManyArgs>(
 	return prisma.evento.findMany(args);
 }
 
-export function crear<T extends Prisma.EventoCreateArgs>(
+export async function crear<T extends Prisma.EventoCreateArgs>(
 	args: Prisma.SelectSubset<T, Prisma.EventoCreateArgs>,
 ) {
-	return prisma.evento.create(args);
+	const base = slugEvento(args.data.titulo);
+	for (let intento = 1; intento <= 100; intento++) {
+		const slug = intento === 1 ? base : base + "-" + intento;
+		try {
+			return await prisma.evento.create({ ...args, data: { ...args.data, slug } } as T);
+		} catch (error) {
+			if (
+				!(
+					typeof error === "object" &&
+					error !== null &&
+					"code" in error &&
+					error.code === "P2002" &&
+					"meta" in error &&
+					JSON.stringify(error.meta).includes("slug")
+				)
+			)
+				throw error;
+		}
+	}
+	throw new Error("No se pudo asignar una URL al evento.");
 }
 
 export function buscar<T extends Prisma.EventoFindFirstArgs>(

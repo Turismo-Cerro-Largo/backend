@@ -55,17 +55,26 @@ export async function listarEventos(query: {
 		limit,
 		skip: offset ?? (pagina - 1) * limit,
 	});
-	return eventos.map((evento) =>
-		serializarEvento({ ...evento, categoria: categoriaPublica(evento.categoria) }),
+	return Promise.all(
+		eventos.map(async (evento) =>
+			serializarEvento({
+				...(await eventosRepository.asignarSlug(evento)),
+				categoria: categoriaPublica(evento.categoria),
+			}),
+		),
 	);
 }
 
 export async function detalleEvento(valor: string) {
-	const id = idValido(valor);
-	if (!id) throw new NotFoundError();
-	const evento = await eventosRepository.buscarPublicado(id);
+	const id = /^\d+$/.test(valor) ? idValido(valor) : null;
+	if ((!id && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(valor)) || valor.length > 180)
+		throw new NotFoundError();
+	const evento = await eventosRepository.buscarPublicado(id || valor);
 	if (!evento) throw new NotFoundError("Evento no disponible.");
-	return serializarEvento({ ...evento, categoria: categoriaPublica(evento.categoria) });
+	return serializarEvento({
+		...(await eventosRepository.asignarSlug(evento)),
+		categoria: categoriaPublica(evento.categoria),
+	});
 }
 
 const estados = [

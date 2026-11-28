@@ -211,6 +211,7 @@ model Favorito {
 }
 
 model Evento {
+  slug           String?      @unique @db.VarChar(180)
   id             Int          @id @default(autoincrement())
   titulo         String       @db.VarChar(180)
   descripcion    String       @db.Text
