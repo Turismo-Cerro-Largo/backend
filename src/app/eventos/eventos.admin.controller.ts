@@ -16,6 +16,10 @@ async function cambiarEstadoEvento(c: Context) {
 }
 
 app.patch("/:id/estado", cambiarEstadoEvento);
+app.delete("/:id", async (c) => {
+	await eventos.eliminarAdmin(c.req.param("id"));
+	return c.body(null, 204);
+});
 
 const legacy = new Hono();
 legacy.patch("/:id/estado", RequerirAdministrador, cambiarEstadoEvento);
