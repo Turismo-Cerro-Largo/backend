@@ -31,7 +31,7 @@ Antes de comprobar el recorrido, consulta `/version.json` sin caché y exige que
 
 En GitHub, abrí Actions → Comprobar Vercel desplegado → Run workflow, elegí `cloud-2` e indicá URL y SHA. El evento `deployment_status` también alimenta esos campos desde el despliegue; si falta URL o SHA, falla en vez de consultar el alias por defecto. El push solamente registra ese workflow y omite su job de versión; no es una certificación de release.
 
-Se verificó la versión `d90257b429ebf19f5d606178764736794ae31a42` contra `https://cerro-largo-360-cloud-2-956mnnqqp-baa4tscpm.vercel.app` en la [ejecución manual 46308544525](https://github.com/Turismo-Cerro-Largo/frontend/actions/runs/46308544525). Esta publicación mediante la integración de Vercel no produjo un evento GitHub `deployment_status`; no se da por probado el disparo nativo de Vercel. El resultado manual acredita la versión y su recorrido, no esa integración automática.
+Se verificó la versión `d90257b429ebf19f5d606178764736794ae31a42` contra `https://cerro-largo-360-cloud-2-956mnnqqp-baa4tscpm.vercel.app` en la [ejecución manual 46308544525](https://github.com/Turismo-Cerro-Largo/frontend/actions/runs/46308544525). Posteriormente se conectó el proyecto actual al repositorio, se configuró Production en `cloud-2` y se activaron los eventos `deployment_status`. La [ejecución automática 46309859522](https://github.com/Turismo-Cerro-Largo/frontend/actions/runs/46309859522), disparada por `vercel[bot]`, terminó correctamente y verificó el SHA `941fabd5f124bcb3655eb316935e9382193fbd47` en `https://cerro-largo-360-cloud-2-fqwxjunjs-baa4tscpm.vercel.app`. Quedó probado el recorrido push → despliegue nativo de Vercel → evento GitHub → comprobación de la versión exacta.
 
 ## Medición de Prisma y navegación
 
