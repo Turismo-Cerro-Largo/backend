@@ -1,0 +1,268 @@
+{
+  "fecha": "2026-11-29T20:26:22.378Z",
+  "solicitudes": 80,
+  "sesion": "ID sintetico inexistente; no se usa ninguna cuenta real",
+  "nota": "Medicion exploratoria desde una sola ubicacion, 8 muestras por caso. Application incluye consultas, conexion y logica de negocio; no equivale a tiempo SQL aislado. Los tiempos del Worker no incluyen el proxy ni el viaje del cliente.",
+  "resultados": [
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/api/eventos",
+      "concurrencia": 1,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 143.61,
+        "p95_ms": 544.82,
+        "max_ms": 544.82
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 27,
+        "p95_ms": 160,
+        "max_ms": 160
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/api/eventos",
+      "concurrencia": 4,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 150.45,
+        "p95_ms": 638.61,
+        "max_ms": 638.61
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 27,
+        "p95_ms": 119,
+        "max_ms": 119
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/api/auth/check",
+      "concurrencia": 1,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 117.42,
+        "p95_ms": 130.72,
+        "max_ms": 130.72
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 13,
+        "p95_ms": 19,
+        "max_ms": 19
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/api/auth/check",
+      "concurrencia": 4,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 124.53,
+        "p95_ms": 197.75,
+        "max_ms": 197.75
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 13,
+        "p95_ms": 19,
+        "max_ms": 19
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/eventos",
+      "concurrencia": 1,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 1086.05,
+        "p95_ms": 1427.89,
+        "max_ms": 1427.89
+      },
+      "prisma_create": null,
+      "application": null,
+      "prisma_close": null
+    },
+    {
+      "origen": "https://cerrolargo360.vercel.app",
+      "ruta": "/eventos",
+      "concurrencia": 4,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 1084.09,
+        "p95_ms": 2465.7,
+        "max_ms": 2465.7
+      },
+      "prisma_create": null,
+      "application": null,
+      "prisma_close": null
+    },
+    {
+      "origen": "https://cerro-largo-api-cloud-2.baa4ts.workers.dev",
+      "ruta": "/api/eventos",
+      "concurrencia": 1,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 164.14,
+        "p95_ms": 526.38,
+        "max_ms": 526.38
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 112,
+        "p95_ms": 132,
+        "max_ms": 132
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerro-largo-api-cloud-2.baa4ts.workers.dev",
+      "ruta": "/api/eventos",
+      "concurrencia": 4,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 164.19,
+        "p95_ms": 656.13,
+        "max_ms": 656.13
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 109,
+        "p95_ms": 149,
+        "max_ms": 149
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerro-largo-api-cloud-2.baa4ts.workers.dev",
+      "ruta": "/api/auth/check",
+      "concurrencia": 1,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 85.3,
+        "p95_ms": 117.9,
+        "max_ms": 117.9
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 42,
+        "p95_ms": 49,
+        "max_ms": 49
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    },
+    {
+      "origen": "https://cerro-largo-api-cloud-2.baa4ts.workers.dev",
+      "ruta": "/api/auth/check",
+      "concurrencia": 4,
+      "total": {
+        "muestras": 8,
+        "p50_ms": 102.72,
+        "p95_ms": 557.63,
+        "max_ms": 557.63
+      },
+      "prisma_create": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      },
+      "application": {
+        "muestras": 8,
+        "p50_ms": 55,
+        "p95_ms": 335,
+        "max_ms": 335
+      },
+      "prisma_close": {
+        "muestras": 8,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "max_ms": 0
+      }
+    }
+  ]
+}

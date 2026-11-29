@@ -50,5 +50,7 @@ jobs:
       - name: Consultas reales y arranque HTTP
         run: pnpm exec tsx scripts/ci-database.ts
       - run: pnpm exec tsc --noEmit
+      - name: Empaquetar el Worker y su cliente WASM
+        run: pnpm exec wrangler deploy --dry-run
       - run: pnpm test
       - run: node --test tests/despliegue.test.mjs

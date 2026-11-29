@@ -3,7 +3,9 @@ import { readdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { serve } from '@hono/node-server';
-import { conBaseDeDatos, prisma } from '../src/configuracion/db.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../src/configuracion/generated/prisma-node/client.js';
+import { configurarBaseLocal, prisma } from '../src/configuracion/db.js';
 
 const url = process.env.DATABASE_URL || '';
 const destino = new URL(url);
@@ -12,7 +14,10 @@ assert.ok(['127.0.0.1', 'localhost'].includes(destino.hostname));
 assert.equal(destino.pathname, '/cerrolargo_ci');
 const { app } = await import('../src/app.js');
 const { comprobarBase } = await import('../src/app/health/health.repository.js');
-await conBaseDeDatos(url, async () => {
+const cliente = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 2 }) });
+configurarBaseLocal(() => cliente);
+try {
+await (async () => {
     await comprobarBase();
     const migraciones = await prisma.$queryRaw<Array<{ migration_name: string }>>`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
     const esperadas = (await readdir('prisma/migrations-postgres', { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name).sort();
@@ -28,8 +33,8 @@ await conBaseDeDatos(url, async () => {
         throw rollback;
     }), error => error === rollback);
     assert.equal(await prisma.categoria.count(), 0);
-});
-const server = serve({ hostname: '127.0.0.1', port: 0, fetch: request => conBaseDeDatos(url, () => app.fetch(request)) });
+})();
+const server = serve({ hostname: '127.0.0.1', port: 0, fetch: request => app.fetch(request) });
 try {
     if (!server.listening) await once(server, 'listening');
     const address = server.address();
@@ -42,4 +47,7 @@ try {
     console.log('Migraciones completas, escritura con rollback y API HTTP verificadas.');
 } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+}
+} finally {
+    await cliente.$disconnect();
 }
