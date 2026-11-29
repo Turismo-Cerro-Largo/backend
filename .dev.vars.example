@@ -17,4 +17,5 @@ GMAIL_USER=
 GMAIL_APP_PASSWORD=
 MAIL_FROM_NAME="Cerro Largo 360"
 
+# Al menos 32 caracteres; mismo secreto privado que Vercel en el entorno correspondiente.
 PROXY_IP_SECRET=

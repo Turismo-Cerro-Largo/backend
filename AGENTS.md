@@ -4,6 +4,8 @@
 
 Esta rama usa Cloudflare Workers con `nodejs_compat`, PostgreSQL en Supabase mediante Hyperdrive y Supabase Storage. Conservá sus adaptaciones al trasladar cambios desde `loca`.
 
+`PROXY_IP_SECRET` es privado y debe coincidir con Vercel (mínimo 32 caracteres). Los POST de autenticación aceptan la IP firmada por el proxy; una firma presente pero inválida produce `503`, sin recurrir a la IP de salida de Vercel. Solo las peticiones directas sin cabeceras de firma usan `CF-Connecting-IP`. Mantené `DEPLOY-CLOUD-2.md` y `.dev.vars.example` alineados con este contrato; verificá `tests/auth-limites.test.ts` al modificarlo.
+
 `src/app/sesiones/` guarda sesiones en PostgreSQL. La cookie `session` lleva un ID aleatorio de 43 caracteres; la base guarda únicamente su hash y las fechas de creación, autenticación, verificación, vencimiento y revocación. Logout revoca la fila; bloqueo, contraseña y `version_sesion` se verifican con la cuenta vigente. La duración es de siete días y las cookies anteriores exigen volver a entrar. `Session.ts` comparte una lectura por petición. Las migraciones de producción están en `prisma/migrations-postgres`.
 
 ## Alcance y desarrollo local

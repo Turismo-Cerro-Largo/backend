@@ -12,8 +12,11 @@ export default {
 		const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL;
 		const ca = env.HYPERDRIVE ? undefined : env.DATABASE_CA_CERT;
 		if (!env.RATE_LIMITER) return new Response("Servicio no disponible", { status: 503 });
-        const ip = request.method === "POST" && new URL(request.url).pathname.startsWith("/api/auth/")
-            ? ipVisitante(request, env.PROXY_IP_SECRET) : "sin-limite";
+        let ip = "sin-limite";
+        if (request.method === "POST" && new URL(request.url).pathname.startsWith("/api/auth/")) {
+            try { ip = ipVisitante(request, env.PROXY_IP_SECRET); }
+            catch { return new Response("Servicio no disponible", { status: 503 }); }
+        }
         return conLimites(env.RATE_LIMITER, () => conBaseDeDatos(url, async () => app.fetch(request), ca), ip);
 	},
 };

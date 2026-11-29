@@ -11,6 +11,9 @@ export function ipVisitante(request: Request, secret?: string, ahora = Date.now(
         const calculada = createHmac("sha256", secret).update(`${fecha}\n${ip}\n${request.method}\n${new URL(request.url).pathname}`).digest();
         if (timingSafeEqual(calculada, Buffer.from(firma, "hex"))) return normalizar(ip);
     }
+    if (["x-cl360-ip", "x-cl360-ip-time", "x-cl360-ip-signature"].some(campo => request.headers.has(campo))) {
+        throw new AppError("No se pudo verificar el origen de la solicitud.", 503);
+    }
     const directa = request.headers.get("cf-connecting-ip");
     if (directa && isIP(directa)) return normalizar(directa);
     throw new AppError("No se pudo verificar el origen de la solicitud.", 503);
