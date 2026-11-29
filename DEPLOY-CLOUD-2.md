@@ -1,5 +1,7 @@
 # Despliegue de cloud-2
 
+La CI de base vacía, la comprobación posterior al despliegue y las mediciones de latencia se describen en [Verificación de cloud-2](docs/verificacion-cloud-2.md). `pnpm deploy` termina comprobando el recorrido real por Vercel; un fallo del control deja el comando en error y requiere revisar o revertir el despliegue.
+
 Esta rama parte de `loca` y usa PostgreSQL y Storage de un proyecto Supabase nuevo. La API se ejecuta en el Worker `cerro-largo-api-cloud-2` y el frontend se publica en un proyecto Vercel nuevo con `cloud-2` como rama de producción.
 
 ## Supabase
