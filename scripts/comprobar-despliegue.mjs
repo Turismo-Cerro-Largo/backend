@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
-export async function comprobarDespliegue(base, origin = 'https://cerrolargo360.vercel.app') {
+export async function comprobarDespliegue(base, origin = 'https://cerrolargo360.vercel.app', commit = '') {
     const url = new URL(base);
     assert.ok(url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash);
     assert.ok(url.hostname === 'cerrolargo360.vercel.app' || /^cerro-largo-360-cloud-2(?:-[a-z0-9-]+)?\.vercel\.app$/.test(url.hostname));
+    if (commit) {
+        assert.match(commit, /^[a-f0-9]{40}$/, 'Se requiere el SHA completo del despliegue');
+        assert.match(url.hostname, /^cerro-largo-360-cloud-2-[a-z0-9]{9}-baa4tscpm\.vercel\.app$/, 'Se requiere la URL inmutable del despliegue, no un alias');
+    }
     async function pedir(path, status, options = {}) {
         const response = await fetch(new URL(path, url), { ...options, redirect: 'manual', signal: AbortSignal.timeout(20000) });
         const body = await response.text();
         assert.equal(response.status, status, `${path}: esperaba ${status}, recibió ${response.status}`);
         return { response, body };
+    }
+    if (commit) {
+        const identidad = JSON.parse((await pedir('/version.json', 200)).body);
+        assert.equal(identidad.commit, commit, 'La version servida no corresponde al commit desplegado');
+        assert.equal(identidad.deployment, url.hostname, 'La version servida no corresponde a esta URL inmutable');
+        console.log(`Version verificada: ${commit} en ${url.origin}`);
     }
     await pedir('/', 200);
     const catalogo = await pedir('/api/eventos', 200);
@@ -38,5 +48,5 @@ export async function comprobarDespliegue(base, origin = 'https://cerrolargo360.
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await comprobarDespliegue(process.env.SMOKE_FRONTEND_URL || 'https://cerrolargo360.vercel.app');
+    await comprobarDespliegue(process.env.SMOKE_FRONTEND_URL || 'https://cerrolargo360.vercel.app', undefined, process.env.SMOKE_EXPECTED_COMMIT || '');
 }

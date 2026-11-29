@@ -7,11 +7,17 @@ on:
       frontend_url:
         type: string
         default: https://cerrolargo360.vercel.app
+      expected_commit:
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       frontend_url:
         type: string
         default: https://cerrolargo360.vercel.app
+      expected_commit:
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -32,4 +38,5 @@ jobs:
       - name: Comprobar el frontend y el Worker por el proxy real
         env:
           SMOKE_FRONTEND_URL: ${{ inputs.frontend_url || 'https://cerrolargo360.vercel.app' }}
+          SMOKE_EXPECTED_COMMIT: ${{ inputs.expected_commit }}
         run: node scripts/comprobar-despliegue.mjs

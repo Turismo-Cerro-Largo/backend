@@ -26,3 +26,18 @@ test('rechaza destinos fuera de los despliegues del proyecto', async () => {
     await assert.rejects(comprobarDespliegue('http://127.0.0.1'));
     await assert.rejects(comprobarDespliegue('https://otro-proyecto.vercel.app'));
 });
+test('una comprobacion de version rechaza alias, commits viejos y despliegues distintos', async t => {
+    const base = 'https://cerro-largo-360-cloud-2-123456789-baa4tscpm.vercel.app';
+    const commit = 'a'.repeat(40);
+    t.mock.method(globalThis, 'fetch', (url, options) => new URL(url).pathname === '/version.json'
+        ? Response.json({ commit: 'b'.repeat(40), deployment: new URL(base).hostname }) : responder(url, options));
+    await assert.rejects(comprobarDespliegue('https://cerrolargo360.vercel.app', undefined, commit), /inmutable/);
+    await assert.rejects(comprobarDespliegue(base, undefined, 'FALTA_COMMIT_DEL_DESPLIEGUE'), /SHA completo/);
+    await assert.rejects(comprobarDespliegue(base, undefined, commit), /commit desplegado/);
+    t.mock.method(globalThis, 'fetch', (url, options) => new URL(url).pathname === '/version.json'
+        ? Response.json({ commit, deployment: 'otra-url.vercel.app' }) : responder(url, options));
+    await assert.rejects(comprobarDespliegue(base, undefined, commit), /URL inmutable/);
+    t.mock.method(globalThis, 'fetch', (url, options) => new URL(url).pathname === '/version.json'
+        ? Response.json({ commit, deployment: new URL(base).hostname }) : responder(url, options));
+    await comprobarDespliegue(base, undefined, commit);
+});
