@@ -23,6 +23,16 @@ node --test tests/despliegue.test.mjs
 
 `SMOKE_FRONTEND_URL` permite verificar una URL HTTPS del proyecto en Vercel. `SMOKE_VERSION_DOCUMENTOS` permite indicar la versión de términos que espera el formulario de organizador; debe actualizarse si cambia ese contrato. El script envía solo datos sintéticos y rechaza destinos fuera del proyecto. El origen autorizado sigue siendo el dominio público de producción.
 
+## Identidad de una versión publicada
+
+El control del alias público es una prueba de salud y no certifica una versión nueva. Para certificar una versión, el workflow del frontend exige `deployment_url` y `expected_commit` (SHA completo de 40 caracteres). No admite el alias público ni un alias de rama: debe ser la URL inmutable del despliegue de Vercel.
+
+Antes de comprobar el recorrido, consulta `/version.json` sin caché y exige que tanto el commit como el hostname del despliegue coincidan. El endpoint usa `VERCEL_GIT_COMMIT_SHA` y `VERCEL_URL` del servidor; si faltan, responde 503. No publica secretos ni admite valores enviados por el visitante.
+
+En GitHub, abrí Actions → Comprobar Vercel desplegado → Run workflow, elegí `cloud-2` e indicá URL y SHA. El evento `deployment_status` también alimenta esos campos desde el despliegue; si falta URL o SHA, falla en vez de consultar el alias por defecto. El push solamente registra ese workflow y omite su job de versión; no es una certificación de release.
+
+Se verificó la versión `d90257b429ebf19f5d606178764736794ae31a42` contra `https://cerro-largo-360-cloud-2-956mnnqqp-baa4tscpm.vercel.app` en la [ejecución manual 46308544525](https://github.com/Turismo-Cerro-Largo/frontend/actions/runs/46308544525). Esta publicación mediante la integración de Vercel no produjo un evento GitHub `deployment_status`; no se da por probado el disparo nativo de Vercel. El resultado manual acredita la versión y su recorrido, no esa integración automática.
+
 ## Medición de Prisma y navegación
 
 El Worker expone únicamente duraciones agregadas en `Server-Timing`: `prisma_create` mide construir el cliente, `application` incluye las consultas, conexión y lógica de la petición, y `prisma_close` mide desconectarlo. No incluye SQL, credenciales, IP ni identificadores de usuarios. Crear el cliente no abre necesariamente una conexión: estos números no aíslan por sí solos el coste SQL o el handshake.
