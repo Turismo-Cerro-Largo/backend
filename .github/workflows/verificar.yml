@@ -1,8 +1,24 @@
 name: Verificar backend
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   verificar:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: cerrolargo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d cerrolargo_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/cerrolargo_ci
@@ -25,5 +41,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm orm:generate --config prisma7.config.ts
+      - name: Preparar roles equivalentes a Supabase
+        run: pnpm exec prisma db execute --config prisma7.config.ts --file tests/ci-roles.sql
+      - name: Aplicar todo el historial sobre una base vacia
+        run: pnpm orm:deploy
+      - name: Comprobar que repetir las migraciones no altera la base
+        run: pnpm orm:deploy
+      - name: Consultas reales y arranque HTTP
+        run: pnpm exec tsx scripts/ci-database.ts
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
+      - run: node --test tests/despliegue.test.mjs

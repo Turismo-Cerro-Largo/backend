@@ -17,6 +17,12 @@ export default {
             try { ip = ipVisitante(request, env.PROXY_IP_SECRET); }
             catch { return new Response("Servicio no disponible", { status: 503 }); }
         }
-        return conLimites(env.RATE_LIMITER, () => conBaseDeDatos(url, async () => app.fetch(request), ca), ip);
+        return conLimites(env.RATE_LIMITER, async () => {
+            let tiempos: { cliente: number; aplicacion: number; cierre: number } | undefined;
+            const response = await conBaseDeDatos(url, async () => app.fetch(request), ca, medicion => { tiempos = medicion; });
+            const headers = new Headers(response.headers);
+            if (tiempos) headers.append("server-timing", `prisma_create;dur=${tiempos.cliente.toFixed(2)}, application;dur=${tiempos.aplicacion.toFixed(2)}, prisma_close;dur=${tiempos.cierre.toFixed(2)}`);
+            return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+        }, ip);
 	},
 };

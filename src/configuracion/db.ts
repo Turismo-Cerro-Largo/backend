@@ -20,12 +20,16 @@ function crearCliente(connectionString: string, max: number, ca?: string) {
 	});
 }
 
-export async function conBaseDeDatos<T>(url: string, fn: () => Promise<T>, ca?: string) {
+export async function conBaseDeDatos<T>(url: string, fn: () => Promise<T>, ca?: string, medir?: (tiempos: { cliente: number; aplicacion: number; cierre: number }) => void) {
+	const inicio = performance.now();
 	const cliente = crearCliente(url, 1, ca);
+	const creado = performance.now();
 	try {
 		return await solicitudes.run(cliente, fn);
 	} finally {
+		const terminado = performance.now();
 		await cliente.$disconnect();
+		medir?.({ cliente: creado - inicio, aplicacion: terminado - creado, cierre: performance.now() - terminado });
 	}
 }
 

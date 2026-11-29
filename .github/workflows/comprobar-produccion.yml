@@ -1,0 +1,33 @@
+name: Comprobar recorrido desplegado
+on:
+  workflow_call:
+    inputs:
+      frontend_url:
+        type: string
+        default: https://cerrolargo360.vercel.app
+  workflow_dispatch:
+    inputs:
+      frontend_url:
+        type: string
+        default: https://cerrolargo360.vercel.app
+permissions:
+  contents: read
+concurrency:
+  group: comprobar-despliegue-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Turismo-Cerro-Largo/backend
+          ref: cloud-2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Comprobar el frontend y el Worker por el proxy real
+        env:
+          SMOKE_FRONTEND_URL: ${{ inputs.frontend_url }}
+        run: node scripts/comprobar-despliegue.mjs

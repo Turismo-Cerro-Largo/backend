@@ -4,7 +4,6 @@ import { Hono } from "hono";
 import { ipVisitante } from "../src/services/ip-visitante.js";
 import { admitirIntento, conLimites } from "../src/services/rate-limit.service.js";
 import { limitarAuthPorIP } from "../src/middleware/RateLimit.js";
-import proxy from "../../mapa-cloud-2/middleware.ts";
 
 const secret = "clave-compartida-de-pruebas-no-produccion";
 afterEach(() => vi.unstubAllEnvs());
@@ -35,17 +34,11 @@ describe("IP y cuenta", () => {
         expect(() => ipVisitante(firmada("203.0.113.1", ahora), undefined, ahora)).toThrow();
         expect(() => ipVisitante(firmada("203.0.113.1", ahora), "otra-clave-compartida-distinta-123456789", ahora)).toThrow();
     });
-    it("sobrescribe cabeceras del visitante en Vercel y firma para el Worker", async () => {
-        vi.stubEnv("PROXY_IP_SECRET", secret);
-        vi.stubEnv("API_URL", "https://worker.example");
-        const respuesta = await proxy(new Request("https://front.example/api/auth/login", { method: "POST", headers: {
-            "x-real-ip": "203.0.113.2", "x-cl360-ip": "1.1.1.1", "x-cl360-ip-signature": "falsa",
-        } }));
-        const headers = new Headers({ "cf-connecting-ip": "198.51.100.10" });
-        for (const campo of ["x-cl360-ip", "x-cl360-ip-time", "x-cl360-ip-signature"])
-            headers.set(campo, respuesta.headers.get("x-middleware-request-" + campo)!);
-        expect(ipVisitante(new Request("https://worker.example/api/auth/login", { method: "POST", headers }), secret)).toBe("203.0.113.2");
-        expect(respuesta.headers.get("x-cl360-ip-signature")).toBeNull();
+    it("la firma no se puede reutilizar en otro metodo o ruta", () => {
+        const ahora = Date.now();
+        const headers = firmada("203.0.113.2", ahora).headers;
+        expect(() => ipVisitante(new Request("https://worker.example/api/auth/register", { method: "POST", headers }), secret, ahora)).toThrow();
+        expect(() => ipVisitante(new Request("https://worker.example/api/auth/login", { method: "GET", headers }), secret, ahora)).toThrow();
     });
     it("normaliza dos representaciones de IPv6 al mismo identificador", () => {
         const ahora = Date.now();
