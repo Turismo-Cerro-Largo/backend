@@ -18,7 +18,7 @@ export function count<T extends Prisma.ComentarioCountArgs>(
 	return prisma.comentario.count(args);
 }
 
-/** Busca un registro por una clave única de comentarios y valoraciones mediante Prisma. */
+/** Busca un registro por una clave unica de comentarios y valoraciones mediante Prisma. */
 export function findUnique<T extends Prisma.ComentarioFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.ComentarioFindUniqueArgs>,
 ) {

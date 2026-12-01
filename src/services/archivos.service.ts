@@ -27,7 +27,7 @@ const firmas: Record<Formato, { mime: string; coincide: (bytes: Buffer) => boole
 };
 
 /**
- * Comprueba tamaño, extensión y firma real del archivo; no confía únicamente en el
+ * Comprueba tamano, extension y firma real del archivo; no confia unicamente en el
  * nombre o MIME recibido.
  */
 export async function validarArchivo(file: File, permitidos: readonly string[], maxMB: number) {
@@ -111,7 +111,7 @@ export async function guardarFotoPerfil(file: File) {
 	return nombre;
 }
 
-/** Elimina una foto anterior únicamente si su nombre es válido para el directorio de perfiles. */
+/** Elimina una foto anterior unicamente si su nombre es valido para el directorio de perfiles. */
 export async function borrarFotoPerfil(nombre: string | null) {
 	if (!nombre || !nombreFotoValido(nombre)) {
 		return;

@@ -90,7 +90,7 @@ export async function iniciarSesion(body: unknown) {
 	};
 }
 
-/** Crea una cuenta pendiente de verificar y solicita el primer correo. No crea una sesión. */
+/** Crea una cuenta pendiente de verificar y solicita el primer correo. No crea una sesion. */
 export async function registrarTurista(body: unknown) {
 	const datos = auth_usuario_register_scheem.safeParse(body);
 	if (!datos.success) {
@@ -160,7 +160,7 @@ export async function registrarTurista(body: unknown) {
 
 /**
  * Crea la solicitud de organizador y vincula sus documentos privados; limpia las cargas
- * si la operación falla.
+ * si la operacion falla.
  */
 export async function registrarOrganizador(body: unknown, frente: string, dorso: string) {
 	let organizador: { email: string };
@@ -258,7 +258,7 @@ export async function registrarOrganizador(body: unknown, frente: string, dorso:
 
 /**
  * Vincula la identidad de Google con una cuenta habilitada y devuelve los datos para
- * crear su sesión.
+ * crear su sesion.
  */
 export async function iniciarConGoogle(
 	google:
@@ -313,7 +313,7 @@ export async function iniciarConGoogle(
 }
 
 /**
- * Devuelve el perfil mínimo de la cuenta para que el frontend muestre el rol y el menú
+ * Devuelve el perfil minimo de la cuenta para que el frontend muestre el rol y el menu
  * correctos.
  */
 export async function consultarSesion({ tipo, id }: { tipo: string; id: string }) {

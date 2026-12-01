@@ -53,7 +53,7 @@ const opciones = {
 };
 
 /**
- * Conserva únicamente las formas y atributos SVG permitidos. Rechaza dibujos inválidos o
+ * Conserva unicamente las formas y atributos SVG permitidos. Rechaza dibujos invalidos o
  * demasiado grandes.
  */
 export function limpiarSvg(valor: unknown) {
@@ -105,7 +105,7 @@ export function limpiarSvg(valor: unknown) {
 	return purificar.sanitize(new ventana.XMLSerializer().serializeToString(raiz), opciones);
 }
 
-/** Construye la URL del SVG de una categoría incluyendo su versión de caché. */
+/** Construye la URL del SVG de una categoria incluyendo su version de cache. */
 export function urlIcono(categoria: { id: number; nombre: string; icono_version: string | null }) {
 	if (!categoria.icono_version) {
 		return null;
@@ -120,7 +120,7 @@ export function urlIcono(categoria: { id: number; nombre: string; icono_version:
 	return `/api/categorias/${categoria.id}/${nombre}.svg?v=${categoria.icono_version}`;
 }
 
-/** Prepara la categoría para el frontend sin exponer el SVG pegado por el administrador. */
+/** Prepara la categoria para el frontend sin exponer el SVG pegado por el administrador. */
 export function categoriaPublica<
 	T extends { id: number; nombre: string; icono_version: string | null },
 >(categoria: T) {
@@ -128,7 +128,7 @@ export function categoriaPublica<
 	return { ...datos, icono_url: urlIcono(categoria) };
 }
 
-/** Calcula una versión del dibujo para renovar su caché cuando cambia el contenido. */
+/** Calcula una version del dibujo para renovar su cache cuando cambia el contenido. */
 export const versionIcono = (svg: string) => {
 	return createHash("sha256").update(svg).digest("hex").slice(0, 16);
 };

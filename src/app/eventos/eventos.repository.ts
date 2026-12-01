@@ -24,7 +24,7 @@ const seleccionEvento = {
 	},
 } as const;
 
-/** Consulta los eventos públicos aplicando los filtros y la paginación recibidos. */
+/** Consulta los eventos publicos aplicando los filtros y la paginacion recibidos. */
 export function listarPublicados({
 	categorias,
 	desde,
@@ -61,7 +61,7 @@ export function listarPublicados({
 	});
 }
 
-/** Busca un evento por ID o slug siempre que esté publicado. */
+/** Busca un evento por ID o slug siempre que este publicado. */
 export function buscarPublicado(valor: number | string) {
 	return prisma.evento.findFirst({
 		where: {
@@ -71,7 +71,7 @@ export function buscarPublicado(valor: number | string) {
 		select: seleccionEvento,
 	});
 }
-/** Asigna un slug estable al evento cuando todavía no tiene uno. */
+/** Asigna un slug estable al evento cuando todavia no tiene uno. */
 export async function asignarSlug<T extends { id: number; titulo: string; slug: string | null }>(
 	evento: T,
 ): Promise<T & { slug: string }> {
@@ -255,7 +255,7 @@ export function editar<T extends Prisma.EventoUpdateArgs>(
 	return prisma.evento.update(args);
 }
 
-/** Elimina únicamente el evento que coincide con el organizador y los filtros recibidos. */
+/** Elimina unicamente el evento que coincide con el organizador y los filtros recibidos. */
 export function eliminarPropio<T extends Prisma.EventoDeleteManyArgs>(
 	args: Prisma.SelectSubset<T, Prisma.EventoDeleteManyArgs>,
 ) {
@@ -269,14 +269,14 @@ export function buscarId<T extends Prisma.EventoFindUniqueArgs>(
 	return prisma.evento.findUnique(args);
 }
 
-/** Consulta la categoría indicada antes de asociarla al evento. */
+/** Consulta la categoria indicada antes de asociarla al evento. */
 export function buscarCategoria<T extends Prisma.CategoriaFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.CategoriaFindUniqueArgs>,
 ) {
 	return prisma.categoria.findUnique(args);
 }
 
-/** Consulta las categorías disponibles para los eventos. */
+/** Consulta las categorias disponibles para los eventos. */
 export function listarCategorias<T extends Prisma.CategoriaFindManyArgs>(
 	args: Prisma.SelectSubset<T, Prisma.CategoriaFindManyArgs>,
 ) {
@@ -284,7 +284,7 @@ export function listarCategorias<T extends Prisma.CategoriaFindManyArgs>(
 }
 
 /**
- * Elimina el registro y sus asociaciones en una transacción; devuelve las referencias de
+ * Elimina el registro y sus asociaciones en una transaccion; devuelve las referencias de
  * archivos que deben limpiarse.
  */
 export function eliminarDefinitivamente(id: number) {

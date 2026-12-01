@@ -1,7 +1,7 @@
 import { prisma } from "../../configuracion/db.js";
 import type { Prisma } from "../../configuracion/generated/prisma/client.js";
 
-/** Consulta los extremos de coordenadas de las ubicaciones públicas. */
+/** Consulta los extremos de coordenadas de las ubicaciones publicas. */
 export function limitesPublicados(nombres: string[]) {
 	return prisma.ubicacion.groupBy({
 		by: ["localidad"],
@@ -18,7 +18,7 @@ export function findMany<T extends Prisma.LocalidadFindManyArgs>(
 	return prisma.localidad.findMany(args);
 }
 
-/** Busca un registro por una clave única de localidades mediante Prisma. */
+/** Busca un registro por una clave unica de localidades mediante Prisma. */
 export function findUnique<T extends Prisma.LocalidadFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.LocalidadFindUniqueArgs>,
 ) {
@@ -39,7 +39,7 @@ export function eliminar<T extends Prisma.LocalidadDeleteArgs>(
 	return prisma.localidad.delete(args);
 }
 
-/** Consulta las localidades que están disponibles en el catálogo público. */
+/** Consulta las localidades que estan disponibles en el catalogo publico. */
 export function listarPublicadas() {
 	return prisma.localidad.findMany({
 		where: { estado: "PUBLICADO" },

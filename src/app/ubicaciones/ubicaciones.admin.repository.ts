@@ -2,7 +2,7 @@ import { prisma } from "../../configuracion/db.js";
 
 import type { Prisma, RecursoTipo } from "../../configuracion/generated/prisma/client.js";
 
-/** Actualiza la ubicación y reemplaza sus recursos ordenados dentro de una sola transacción. */
+/** Actualiza la ubicacion y reemplaza sus recursos ordenados dentro de una sola transaccion. */
 export function reemplazarUbicacion(
 	id: number,
 	datos: Prisma.UbicacionUncheckedUpdateInput,
@@ -27,7 +27,7 @@ export function reemplazarUbicacion(
 	});
 }
 
-/** Elimina la ubicación y sus recursos asociados dentro de una transacción. */
+/** Elimina la ubicacion y sus recursos asociados dentro de una transaccion. */
 export function borrarUbicacion(id: number) {
 	return prisma.$transaction(async (tx) => {
 		await tx.recurso.deleteMany({

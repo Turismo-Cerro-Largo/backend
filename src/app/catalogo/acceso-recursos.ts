@@ -22,7 +22,7 @@ export async function recursoVisible(
 			ubicacion: { select: { estado: true } },
 		},
 	});
-	// No servir recursos ambiguos o sin relación a contenido.
+	// No servir recursos ambiguos o sin relacion a contenido.
 	if (!recurso || Boolean(recurso.evento) === Boolean(recurso.ubicacion)) {
 		return null;
 	}

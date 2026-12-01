@@ -8,7 +8,7 @@ import {
 } from "../services/archivos.service.js";
 
 /**
- * Valida las cargas públicas, guarda sus nombres en el contexto y limpia los archivos si
+ * Valida las cargas publicas, guarda sus nombres en el contexto y limpia los archivos si
  * el procesamiento falla.
  */
 export const ArchivosPublicos = (formatos: string[], tamanioMB: number, maxArchivos = 20) => {
@@ -36,7 +36,7 @@ export const ArchivosPublicos = (formatos: string[], tamanioMB: number, maxArchi
 	});
 };
 
-/** Valida y guarda las dos imágenes de cédula sin hacerlas públicas. */
+/** Valida y guarda las dos imagenes de cedula sin hacerlas publicas. */
 export const ArchivosPrivados = () => {
 	return createMiddleware<{ Variables: { fotoCedulaFrente: string; fotoCedulaDorso: string } }>(
 		async (c, next) => {
@@ -66,7 +66,7 @@ export const ArchivosPrivados = () => {
 	);
 };
 
-/** Limpia los archivos públicos indicados mediante el servicio de almacenamiento. */
+/** Limpia los archivos publicos indicados mediante el servicio de almacenamiento. */
 export const borrar_publicos = (nombres: readonly string[]) => {
 	return borrarArchivos("publicos", nombres);
 };

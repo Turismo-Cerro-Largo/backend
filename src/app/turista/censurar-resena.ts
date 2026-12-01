@@ -1,7 +1,7 @@
 import { palabrasOfensivas } from "./palabras-ofensivas.js";
 
 /**
- * Normaliza el texto para detectar las palabras configuradas sin depender de mayúsculas
+ * Normaliza el texto para detectar las palabras configuradas sin depender de mayusculas
  * o acentos.
  */
 function normalizar(palabra: string) {
@@ -12,7 +12,7 @@ const bloqueadas = new Set(palabrasOfensivas.map(normalizar));
 
 /**
  * Reemplaza cada letra de las palabras configuradas por un asterisco antes de guardar la
- * reseña.
+ * resena.
  */
 export function censurarResena(texto: string) {
 	return texto.replace(/[\p{L}\p{M}\p{N}_]+/gu, (palabra) =>

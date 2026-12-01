@@ -3,7 +3,7 @@ import { PayloadTooLargeError } from "../configuracion/AppError.js";
 
 type Unidad = "KB" | "MB";
 
-/** Rechaza cuerpos que superan el tamaño permitido antes de procesar el formulario. */
+/** Rechaza cuerpos que superan el tamano permitido antes de procesar el formulario. */
 export const bodyLimitado = (tamanio: number, unidad: Unidad = "MB") => {
 	if (!Number.isFinite(tamanio) || tamanio <= 0) {
 		throw new RangeError("Límite de cuerpo inválido.");

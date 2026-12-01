@@ -13,8 +13,8 @@ import type { organizador_estado_scheme } from "./organizadores.admin.schema.js"
 import { organizadoresAdminRepository as repo } from "./organizadores.admin.repository.js";
 
 /**
- * Devuelve un entero positivo seguro o null si el parámetro no representa un
- * identificador válido.
+ * Devuelve un entero positivo seguro o null si el parametro no representa un
+ * identificador valido.
  */
 function idValido(valor: string) {
 	const id = Number(valor);
@@ -23,7 +23,7 @@ function idValido(valor: string) {
 	}
 	return id;
 }
-/** Convierte un parámetro de paginación y comprueba sus límites antes de consultar la base. */
+/** Convierte un parametro de paginacion y comprueba sus limites antes de consultar la base. */
 function entero(valor: string | undefined, defecto: number, minimo: number, maximo: number) {
 	if (valor === undefined) {
 		return defecto;
@@ -55,7 +55,7 @@ export const organizadoresAdminService = {
 		}
 		return organizador;
 	},
-	/** Actualiza el estado de organizadores según las reglas del módulo. */
+	/** Actualiza el estado de organizadores segun las reglas del modulo. */
 	async cambiarEstado(valor: string, datos: z.infer<typeof organizador_estado_scheme>) {
 		const id = idValido(valor);
 
@@ -82,7 +82,7 @@ export const cambiarAcceso = (id: string, estado: EstadoAcceso) => {
 	return gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
 };
 
-/** Comprueba las reglas de eliminación de organizadores antes de borrar sus datos. */
+/** Comprueba las reglas de eliminacion de organizadores antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const archivos = await eliminarDefinitivamente(idValido(valorId));
 	if (!archivos) {

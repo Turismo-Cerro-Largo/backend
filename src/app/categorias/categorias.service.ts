@@ -3,7 +3,7 @@ import * as repository from "./categorias.repository.js";
 import { categoria_scheme } from "./categorias.scheme.js";
 import { limpiarSvg, versionIcono, categoriaPublica } from "./categoria-svg.js";
 
-/** Convierte el identificador recibido y rechaza números que no son enteros positivos seguros. */
+/** Convierte el identificador recibido y rechaza numeros que no son enteros positivos seguros. */
 export function validarId(valor: string) {
 	const id = Number(valor);
 	if (!Number.isSafeInteger(id) || id < 1) {
@@ -12,7 +12,7 @@ export function validarId(valor: string) {
 	return id;
 }
 
-/** Valida el formulario de categoría, sanitiza el SVG y calcula la versión del dibujo. */
+/** Valida el formulario de categoria, sanitiza el SVG y calcula la version del dibujo. */
 function validarDatos(body: unknown) {
 	const resultado = categoria_scheme.safeParse(body);
 	if (!resultado.success) {
@@ -22,13 +22,13 @@ function validarDatos(body: unknown) {
 	return { ...resultado.data, icono, icono_version: versionIcono(icono) };
 }
 
-/** Consulta categorías con los filtros indicados. */
+/** Consulta categorias con los filtros indicados. */
 export async function listar() {
 	const categorias = await repository.listar();
 	return { categorias: categorias.map(categoriaPublica), total: categorias.length };
 }
 
-/** Busca categorías mediante el identificador recibido. */
+/** Busca categorias mediante el identificador recibido. */
 export async function buscar(id: number) {
 	const categoria = await repository.buscar(id);
 	if (!categoria) {
@@ -37,7 +37,7 @@ export async function buscar(id: number) {
 	return categoriaPublica(categoria);
 }
 
-/** Valida y guarda categorías aplicando las reglas del módulo. */
+/** Valida y guarda categorias aplicando las reglas del modulo. */
 export async function crear(body: unknown) {
 	const datos = validarDatos(body);
 	if (await repository.buscarPorNombre(datos.nombre)) {
@@ -46,7 +46,7 @@ export async function crear(body: unknown) {
 	return repository.crear(datos);
 }
 
-/** Valida y actualiza categorías sin omitir las comprobaciones del módulo. */
+/** Valida y actualiza categorias sin omitir las comprobaciones del modulo. */
 export async function editar(id: number, body: unknown) {
 	const datos = validarDatos(body);
 	await buscar(id);
@@ -57,7 +57,7 @@ export async function editar(id: number, body: unknown) {
 	return repository.editar(id, datos);
 }
 
-/** Comprueba las reglas de eliminación de categorías antes de borrar sus datos. */
+/** Comprueba las reglas de eliminacion de categorias antes de borrar sus datos. */
 export async function eliminar(id: number) {
 	const { _count } = await buscar(id);
 	if (_count.eventos || _count.ubicaciones) {
@@ -73,7 +73,7 @@ export const vistaPrevia = (body: unknown) => {
 	};
 };
 
-/** Busca la imagen o el icono solicitado y rechaza el contenido que no está disponible. */
+/** Busca la imagen o el icono solicitado y rechaza el contenido que no esta disponible. */
 export async function obtenerIcono(id: number) {
 	const categoria = await repository.buscarIcono(id);
 	if (!categoria?.icono) {

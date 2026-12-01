@@ -2,7 +2,7 @@ import { prisma } from "../../configuracion/db.js";
 import type { Prisma } from "../../configuracion/generated/prisma/client.js";
 
 /**
- * Elimina el registro y sus asociaciones en una transacción; devuelve las referencias de
+ * Elimina el registro y sus asociaciones en una transaccion; devuelve las referencias de
  * archivos que deben limpiarse.
  */
 export function eliminarDefinitivamente(id: number) {
@@ -27,7 +27,7 @@ export function eliminarDefinitivamente(id: number) {
 	});
 }
 
-/** Busca un registro por una clave única de organizadores mediante Prisma. */
+/** Busca un registro por una clave unica de organizadores mediante Prisma. */
 export function findUnique<T extends Prisma.OrganizadorFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.OrganizadorFindUniqueArgs>,
 ) {

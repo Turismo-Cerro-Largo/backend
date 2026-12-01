@@ -22,7 +22,7 @@ const intentos = new Map<string, { cantidad: number; venceEn: number }>();
 
 /**
  * Consume un intento dentro de una ventana de tiempo. Devuelve false cuando se alcanza
- * el límite.
+ * el limite.
  */
 export function admitirIntento(clave: string, limite: number, ventana = 15 * 60 * 1000) {
 	const ahora = Date.now();
@@ -51,7 +51,7 @@ export function admitirIntento(clave: string, limite: number, ventana = 15 * 60 
 let pendientes = 0;
 
 /**
- * Busca una cuenta activa con contraseña, guarda el token de recuperación y solicita la
+ * Busca una cuenta activa con contrasena, guarda el token de recuperacion y solicita la
  * entrega del correo.
  */
 async function procesar(email: string) {
@@ -89,7 +89,7 @@ async function procesar(email: string) {
 }
 
 /**
- * Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta genérica
+ * Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta generica
  * para correos no registrados.
  */
 export async function solicitar(json: unknown) {
@@ -120,7 +120,7 @@ export async function solicitar(json: unknown) {
 }
 
 /**
- * Consume un token válido y cambia la contraseña de la cuenta; invalida sus sesiones
+ * Consume un token valido y cambia la contrasena de la cuenta; invalida sus sesiones
  * anteriores.
  */
 export async function confirmar(json: unknown) {

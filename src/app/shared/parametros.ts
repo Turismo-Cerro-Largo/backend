@@ -1,6 +1,6 @@
 /**
- * Devuelve un entero positivo seguro o null si el parámetro no representa un
- * identificador válido.
+ * Devuelve un entero positivo seguro o null si el parametro no representa un
+ * identificador valido.
  */
 export function idValido(value: string) {
 	const id = Number(value);

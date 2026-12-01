@@ -5,7 +5,7 @@ import type {
 	TipoVerificacion,
 } from "../../configuracion/generated/prisma/client.js";
 
-/** Marca el correo como verificado y consume su código en una transacción. */
+/** Marca el correo como verificado y consume su codigo en una transaccion. */
 export function consumirCodigo(
 	registro: VerificacionCorreo,
 	calculada: string,
@@ -13,7 +13,7 @@ export function consumirCodigo(
 	tipo: TipoVerificacion,
 ) {
 	return prisma.$transaction(async (tx) => {
-		// Eliminar el código para impedir su reutilización.
+		// Eliminar el codigo para impedir su reutilizacion.
 		const consumido = await tx.verificacionCorreo.deleteMany({
 			where: {
 				id: registro.id,

@@ -1,7 +1,7 @@
 import { consultarResumenAdmin } from "./dashboard.admin.repository.js";
 
-// Aplicación: calcula indicadores y mantiene el contrato JSON del panel.
-/** Reúne los indicadores que necesita la portada del panel administrativo. */
+// Aplicacion: calcula indicadores y mantiene el contrato JSON del panel.
+/** Reune los indicadores que necesita la portada del panel administrativo. */
 export async function obtenerResumenAdmin(hoy = new Date()) {
 	const desdeMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 	const inicioGrafico = new Date(hoy.getFullYear(), hoy.getMonth() - 5, 1);
