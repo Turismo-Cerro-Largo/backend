@@ -9,37 +9,53 @@ import {
 import type { z } from "zod";
 import { BadRequestError, NotFoundError } from "../../configuracion/AppError.js";
 import type { EstadoOrganizador } from "../../configuracion/generated/prisma/enums.js";
-import { organizador_estado_scheme } from "./organizadores.admin.schema.js";
+import type { organizador_estado_scheme } from "./organizadores.admin.schema.js";
 import { organizadoresAdminRepository as repo } from "./organizadores.admin.repository.js";
 
+/**
+ * Devuelve un entero positivo seguro o null si el parámetro no representa un
+ * identificador válido.
+ */
 function idValido(valor: string) {
 	const id = Number(valor);
-	if (!Number.isSafeInteger(id) || id < 1) throw new BadRequestError();
+	if (!Number.isSafeInteger(id) || id < 1) {
+		throw new BadRequestError();
+	}
 	return id;
 }
+/** Convierte un parámetro de paginación y comprueba sus límites antes de consultar la base. */
 function entero(valor: string | undefined, defecto: number, minimo: number, maximo: number) {
-	if (valor === undefined) return defecto;
+	if (valor === undefined) {
+		return defecto;
+	}
 	const numero = Number(valor);
-	if (!Number.isSafeInteger(numero) || numero < minimo || numero > maximo)
+	if (!Number.isSafeInteger(numero) || numero < minimo || numero > maximo) {
 		throw new BadRequestError();
+	}
 	return numero;
 }
 
 export const organizadoresAdminService = {
+	/** Consulta organizadores con los filtros indicados. */
 	async listar(estado: string | undefined, offset: string | undefined, limit: string | undefined) {
-		if (estado && !["PENDIENTE_REVISION", "APROBADO", "RECHAZADO"].includes(estado))
+		if (estado && !["PENDIENTE_REVISION", "APROBADO", "RECHAZADO"].includes(estado)) {
 			throw new BadRequestError();
+		}
 		return repo.listar(
 			estado as EstadoOrganizador | undefined,
 			entero(offset, 0, 0, 1000000),
 			entero(limit, 10, 1, 50),
 		);
 	},
+	/** Busca la ficha de organizadores y rechaza un recurso inexistente. */
 	async detalle(valor: string) {
 		const organizador = await repo.detalle(idValido(valor));
-		if (!organizador) throw new NotFoundError();
+		if (!organizador) {
+			throw new NotFoundError();
+		}
 		return organizador;
 	},
+	/** Actualiza el estado de organizadores según las reglas del módulo. */
 	async cambiarEstado(valor: string, datos: z.infer<typeof organizador_estado_scheme>) {
 		const id = idValido(valor);
 
@@ -61,11 +77,16 @@ export const organizadoresAdminService = {
 	},
 };
 
-export const cambiarAcceso = (id: string, estado: EstadoAcceso) =>
-	gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
+/** Aplica las reglas compartidas para bloquear o habilitar la cuenta indicada. */
+export const cambiarAcceso = (id: string, estado: EstadoAcceso) => {
+	return gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
+};
 
+/** Comprueba las reglas de eliminación de organizadores antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const archivos = await eliminarDefinitivamente(idValido(valorId));
-	if (!archivos) throw new NotFoundError();
+	if (!archivos) {
+		throw new NotFoundError();
+	}
 	await limpiarArchivosCuenta(archivos);
 }

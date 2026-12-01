@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { ForbiddenError } from "../configuracion/AppError.js";
+/** Obtiene los orígenes autorizados del frontend desde la configuración del entorno. */
 export function origenesPermitidos() {
 	const configured =
 		process.env.APP_ORIGINS ||
@@ -16,7 +17,8 @@ export const verificarOrigen = createMiddleware(async (c, next) => {
 	if (
 		!["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
 		!origenesPermitidos().includes(c.req.header("origin") || "")
-	)
+	) {
 		throw new ForbiddenError("Origen no autorizado.");
+	}
 	await next();
 });

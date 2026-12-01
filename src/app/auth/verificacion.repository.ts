@@ -5,6 +5,7 @@ import type {
 	TipoVerificacion,
 } from "../../configuracion/generated/prisma/client.js";
 
+/** Marca el correo como verificado y consume su código en una transacción. */
 export function consumirCodigo(
 	registro: VerificacionCorreo,
 	calculada: string,

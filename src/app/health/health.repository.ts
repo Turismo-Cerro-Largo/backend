@@ -1,5 +1,6 @@
 import { prisma } from "../../configuracion/db.js";
 
+/** Ejecuta una consulta mínima para verificar que la base responda. */
 export async function comprobarBase() {
 	await prisma.$transaction([
 		prisma.$queryRaw`SELECT 1`,

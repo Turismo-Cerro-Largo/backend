@@ -1,12 +1,14 @@
 import { z } from "zod";
 
-const textoOpcional = (max: number) =>
-	z
+/** Recorta un campo de texto, limita su longitud y representa el valor vacío como null. */
+const textoOpcional = (max: number) => {
+	return z
 		.string()
 		.trim()
 		.max(max)
 		.nullable()
 		.transform((v) => v || null);
+};
 
 // Lista explícita: no permite actualizar cédula, correo, rol o contraseña.
 export const perfilSchema = z

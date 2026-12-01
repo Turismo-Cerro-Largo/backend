@@ -1,7 +1,7 @@
 import { prisma } from "../../configuracion/db.js";
 import type { z } from "zod";
 import { camposLugar } from "../lugares/lugares.service.js";
-import { perfilSchema, valoracionSchema } from "./turista.schema.js";
+import type { perfilSchema, valoracionSchema } from "./turista.schema.js";
 
 const perfilSelect = {
 	id: true,

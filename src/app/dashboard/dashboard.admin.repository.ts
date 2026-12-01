@@ -1,6 +1,7 @@
 import { prisma } from "../../configuracion/db.js";
 
 // Persistencia: todas las consultas del resumen están reunidas aquí.
+/** Consulta en conjunto los contadores que utiliza el panel administrativo. */
 export async function consultarResumenAdmin(desdeMes: Date, inicioGrafico: Date) {
 	const [
 		usuarios,

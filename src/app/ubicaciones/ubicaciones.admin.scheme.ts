@@ -1,7 +1,4 @@
-// src/app/admin/ubicaciones.scheme.ts
 import z from "zod";
-
-// src/app/admin/ubicaciones.scheme.ts
 export const datosSchema_ubicaciones = z.object({
 	nombre: z.string().trim().min(2).max(120),
 	descripcion: z.string().trim().min(5).max(5000),

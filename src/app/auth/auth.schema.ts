@@ -75,8 +75,8 @@ export const auth_organizador_register_scheem = z.object({
 	telefono: z.string().min(8).max(20).regex(telefonoRegex),
 	password: z.string().min(8).max(32).regex(passwordRegex),
 
-	fotoCedulaFrente: z.any(),
-	fotoCedulaDorso: z.any(),
+	fotoCedulaFrente: z.unknown(),
+	fotoCedulaDorso: z.unknown(),
 
 	aceptaTerminos: z.literal("si"),
 	aceptaPrivacidad: z.literal("si"),

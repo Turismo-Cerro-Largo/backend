@@ -1,3 +1,4 @@
+/** Convierte el título en un identificador legible para la URL del evento. */
 export function slugEvento(titulo: string) {
 	const base = titulo
 		.normalize("NFKD")

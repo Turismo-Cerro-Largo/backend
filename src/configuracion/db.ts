@@ -20,7 +20,12 @@ function crearCliente(connectionString: string, max: number, ca?: string) {
 	});
 }
 
-export async function conBaseDeDatos<T>(url: string, fn: () => Promise<T>, ca?: string, medir?: (tiempos: { cliente: number; aplicacion: number; cierre: number }) => void) {
+export async function conBaseDeDatos<T>(
+	url: string,
+	fn: () => Promise<T>,
+	ca?: string,
+	medir?: (tiempos: { cliente: number; aplicacion: number; cierre: number }) => void,
+) {
 	const inicio = performance.now();
 	const cliente = crearCliente(url, 1, ca);
 	const creado = performance.now();
@@ -29,14 +34,20 @@ export async function conBaseDeDatos<T>(url: string, fn: () => Promise<T>, ca?: 
 	} finally {
 		const terminado = performance.now();
 		await cliente.$disconnect();
-		medir?.({ cliente: creado - inicio, aplicacion: terminado - creado, cierre: performance.now() - terminado });
+		medir?.({
+			cliente: creado - inicio,
+			aplicacion: terminado - creado,
+			cierre: performance.now() - terminado,
+		});
 	}
 }
 
 export const prisma = new Proxy({} as PrismaClient, {
 	get(_target, propiedad) {
 		const cliente = solicitudes.getStore() ?? local?.();
-		if (!cliente) throw new Error("No se inicializó la base de datos.");
+		if (!cliente) {
+			throw new Error("No se inicializó la base de datos.");
+		}
 		const valor = Reflect.get(cliente, propiedad);
 		return typeof valor === "function" ? valor.bind(cliente) : valor;
 	},

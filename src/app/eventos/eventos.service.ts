@@ -13,22 +13,61 @@ import { idValido } from "../shared/parametros.js";
 import * as eventosRepository from "./eventos.repository.js";
 import { categoriaPublica } from "../categorias/categoria-svg.js";
 import type { EstadoEvento } from "../../configuracion/generated/prisma/enums.js";
+import type { z } from "zod";
 
+/** Prepara los campos que comparten la creación y la edición del formulario público. */
+function prepararCamposEvento(datos: z.infer<typeof eventos_formulario_scheme>) {
+	const esGratuito = datos.es_gratuito === "true";
+	const precioPendiente = datos.precio_a_confirmar === "true";
+	const lugar = [datos.localidad, datos.direccion].filter(Boolean).join(", ");
+	const contacto = [datos.telefono, datos.correo, datos.redes].filter(Boolean).join(" | ");
+
+	return {
+		redes_sociales: datos.redes_sociales,
+		titulo: datos.titulo,
+		descripcion: datos.descripcion,
+		inicio: new Date(datos.inicio),
+		fin: datos.fin ? new Date(datos.fin) : null,
+		lugar_evento: lugar || null,
+		latitud: datos.latitud || null,
+		longitud: datos.longitud || null,
+		es_gratuito: esGratuito,
+		precio: esGratuito || precioPendiente ? null : datos.precio || null,
+		contacto: contacto || null,
+		id_categoria: datos.id_categoria,
+	};
+}
+
+/** Interpreta una fecha de filtro como el inicio o el final de ese día en Uruguay. */
 export function fechaFiltro(valor: string | undefined, fin = false) {
-	if (!valor) return undefined;
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) throw new BadRequestError("Fecha inválida.");
-	const dia = new Date(valor + "T00:00:00Z");
-	if (!Number.isFinite(dia.getTime()) || dia.toISOString().slice(0, 10) !== valor)
+	if (!valor) {
+		return undefined;
+	}
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
 		throw new BadRequestError("Fecha inválida.");
+	}
+	const dia = new Date(valor + "T00:00:00Z");
+	if (!Number.isFinite(dia.getTime()) || dia.toISOString().slice(0, 10) !== valor) {
+		throw new BadRequestError("Fecha inválida.");
+	}
 	// Los filtros corresponden a días completos de Uruguay (UTC-3).
 	return new Date(valor + (fin ? "T23:59:59.999-03:00" : "T00:00:00-03:00"));
 }
+/** Construye las URL públicas de los recursos de un evento sin modificar el objeto recibido. */
 function serializarEvento<
 	T extends { recursos: { id: number; tipo: string; descripcion: string | null }[] },
->(e: T) {
-	return { ...e, recursos: e.recursos.map((r) => ({ ...r, uri: `/api/recursos/${r.id}` })) };
+>(evento: T) {
+	const recursos = evento.recursos.map((recurso) => ({
+		...recurso,
+		uri: `/api/recursos/${recurso.id}`,
+	}));
+	return { ...evento, recursos };
 }
 
+/**
+ * Consulta los eventos publicados con filtros y paginación; prepara sus slugs y recursos
+ * públicos.
+ */
 export async function listarEventos(query: {
 	limit?: string;
 	categoria?: string[];
@@ -39,21 +78,27 @@ export async function listarEventos(query: {
 	pagina?: string;
 }) {
 	const limit = Number(query.limit || 50);
-	if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestError();
+	if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+		throw new BadRequestError();
+	}
 	const categorias = (query.categoria || []).flatMap((v) => v.split(",")).map(Number);
 	const offset = query.offset === undefined ? undefined : Number(query.offset);
 	if (
 		categorias.some((n) => !Number.isSafeInteger(n) || n < 1) ||
 		(offset !== undefined && (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000))
-	)
+	) {
 		throw new BadRequestError();
+	}
 	const desde = fechaFiltro(query.desde);
 	const hasta = fechaFiltro(query.hasta, true);
 	const buscar = (query.buscar || "").trim();
-	if (buscar.length > 100 || (desde && hasta && desde > hasta))
+	if (buscar.length > 100 || (desde && hasta && desde > hasta)) {
 		throw new BadRequestError("Revisá el rango de fechas.");
+	}
 	const pagina = Number(query.pagina || 1);
-	if (!Number.isInteger(pagina) || pagina < 1 || pagina > 10000) throw new BadRequestError();
+	if (!Number.isInteger(pagina) || pagina < 1 || pagina > 10000) {
+		throw new BadRequestError();
+	}
 	const eventos = await eventosRepository.listarPublicados({
 		categorias,
 		desde,
@@ -72,12 +117,16 @@ export async function listarEventos(query: {
 	);
 }
 
+/** Busca un evento publicado por slug o ID. No expone borradores ni eventos ocultos. */
 export async function detalleEvento(valor: string) {
 	const id = /^\d+$/.test(valor) ? idValido(valor) : null;
-	if ((!id && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(valor)) || valor.length > 180)
+	if ((!id && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(valor)) || valor.length > 180) {
 		throw new NotFoundError();
+	}
 	const evento = await eventosRepository.buscarPublicado(id || valor);
-	if (!evento) throw new NotFoundError("Evento no disponible.");
+	if (!evento) {
+		throw new NotFoundError("Evento no disponible.");
+	}
 	return serializarEvento({
 		...(await eventosRepository.asignarSlug(evento)),
 		categoria: categoriaPublica(evento.categoria),
@@ -93,18 +142,28 @@ const estados = [
 	"FINALIZADO",
 ];
 
+/** Valida el identificador recibido por las operaciones administrativas de eventos. */
 const idAdmin = (valor: string) => {
 	const n = Number(valor);
-	if (!Number.isSafeInteger(n) || n < 1) throw new BadRequestError();
+	if (!Number.isSafeInteger(n) || n < 1) {
+		throw new BadRequestError();
+	}
 	return n;
 };
 
+/** Valida un parámetro numérico de paginación con su valor predeterminado y límite. */
 const pagina = (s: string | undefined, defecto: number, maximo: number) => {
 	const n = s === undefined ? defecto : Number(s);
-	if (!Number.isSafeInteger(n) || n < 0 || n > maximo) throw new BadRequestError();
+	if (!Number.isSafeInteger(n) || n < 0 || n > maximo) {
+		throw new BadRequestError();
+	}
 	return n;
 };
 
+/**
+ * Aplica los filtros del panel administrativo y consulta el contenido que requiere
+ * moderación.
+ */
 export async function listarAdmin(query: {
 	estado?: string;
 	buscar?: string;
@@ -112,10 +171,14 @@ export async function listarAdmin(query: {
 	limit?: string;
 }) {
 	const estado = query.estado;
-	if (estado && !estados.includes(estado)) throw new BadRequestError();
+	if (estado && !estados.includes(estado)) {
+		throw new BadRequestError();
+	}
 
 	const buscar = (query.buscar ?? "").trim();
-	if (buscar.length > 120) throw new BadRequestError();
+	if (buscar.length > 120) {
+		throw new BadRequestError();
+	}
 
 	const offset = pagina(query.offset, 0, 1000000);
 	const limit = Math.max(1, pagina(query.limit, 12, 50));
@@ -129,6 +192,7 @@ export async function listarAdmin(query: {
 	return { eventos, total, pendientes, offset, limit };
 }
 
+/** Consulta los eventos del mes solicitado para el calendario del administrador. */
 export async function calendarioAdmin(query: { mes?: string; estado?: string; buscar?: string }) {
 	const mes = (query.mes ?? "").trim();
 	const estado = query.estado;
@@ -137,8 +201,12 @@ export async function calendarioAdmin(query: { mes?: string; estado?: string; bu
 	if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
 		throw new BadRequestError();
 	}
-	if (estado && !estados.includes(estado)) throw new BadRequestError();
-	if (buscar.length > 120) throw new BadRequestError();
+	if (estado && !estados.includes(estado)) {
+		throw new BadRequestError();
+	}
+	if (buscar.length > 120) {
+		throw new BadRequestError();
+	}
 
 	const [anio, numeroMes] = mes.split("-").map(Number);
 
@@ -156,9 +224,12 @@ export async function calendarioAdmin(query: { mes?: string; estado?: string; bu
 	return { mes, total: eventos.length, eventos };
 }
 
+/** Obtiene la ficha completa que utiliza el administrador para moderar un evento. */
 export async function detalleAdmin(valor: string) {
 	const evento = await eventosRepository.buscarAdministrable(idAdmin(valor));
-	if (!evento) throw new NotFoundError();
+	if (!evento) {
+		throw new NotFoundError();
+	}
 
 	return {
 		...evento,
@@ -172,6 +243,7 @@ export async function detalleAdmin(valor: string) {
 	};
 }
 
+/** Reúne los contadores y últimos eventos de la cuenta organizadora. */
 export async function resumenOrganizador(sesion: { id: string; rol: string }) {
 	const [total, pendientes, publicados, borradores, ultimos] = await Promise.all([
 		eventosRepository.contar({ where: { id_organizador: Number(sesion.id) } }),
@@ -195,16 +267,19 @@ export async function resumenOrganizador(sesion: { id: string; rol: string }) {
 	return { total, pendientes, publicados, borradores, ultimos };
 }
 
+/** Consulta eventos comprobando que la sesión pueda acceder al organizador solicitado. */
 export async function eventosPorOrganizador(
 	id_organizador: string,
 	query: Record<string, string | undefined>,
 	sesion: { id: string; rol: string },
 ) {
-	if (!Number.isInteger(Number(id_organizador)) || Number(id_organizador) < 1)
+	if (!Number.isInteger(Number(id_organizador)) || Number(id_organizador) < 1) {
 		throw new BadRequestError();
+	}
 
-	if (sesion.rol !== "ADMINISTRADOR" && Number(id_organizador) !== Number(sesion.id))
+	if (sesion.rol !== "ADMINISTRADOR" && Number(id_organizador) !== Number(sesion.id)) {
 		throw new NotFoundError();
+	}
 
 	if (
 		query.estado &&
@@ -216,8 +291,9 @@ export async function eventosPorOrganizador(
 			"CANCELADO",
 			"FINALIZADO",
 		].includes(query.estado as string)
-	)
+	) {
 		throw new BadRequestError();
+	}
 
 	const eventos = await eventosRepository.listar({
 		where: {
@@ -236,6 +312,10 @@ export async function eventosPorOrganizador(
 	return eventos;
 }
 
+/**
+ * Valida el formulario, crea el evento y sus recursos; limpia los archivos nuevos si
+ * falla el guardado.
+ */
 export async function crearEvento(
 	formularioRecibido: Record<string, unknown>,
 	sesion: { id: string; rol: string },
@@ -244,29 +324,14 @@ export async function crearEvento(
 	try {
 		const datos = eventos_formulario_scheme.safeParse(formularioRecibido);
 
-		if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
+		if (!datos.success) {
+			throw new BadRequestError(mensajeFormulario(datos.error.issues));
+		}
 
 		const evento = await eventosRepository.crear({
 			data: {
-				redes_sociales: datos.data.redes_sociales,
-				titulo: datos.data.titulo,
-				descripcion: datos.data.descripcion,
-				inicio: new Date(datos.data.inicio),
-				fin: datos.data.fin ? new Date(datos.data.fin) : null,
-				lugar_evento:
-					[datos.data.localidad, datos.data.direccion].filter(Boolean).join(", ") || null,
-				latitud: datos.data.latitud || null,
-				longitud: datos.data.longitud || null,
-				es_gratuito: datos.data.es_gratuito === "true",
-				precio:
-					datos.data.es_gratuito === "true" || datos.data.precio_a_confirmar === "true"
-						? null
-						: datos.data.precio || null,
-				contacto:
-					[datos.data.telefono, datos.data.correo, datos.data.redes].filter(Boolean).join(" | ") ||
-					null,
+				...prepararCamposEvento(datos.data),
 				estado: datos.data.accion === "revision" ? "PENDIENTE_REVISION" : "BORRADOR",
-				id_categoria: datos.data.id_categoria,
 				id_organizador: Number(sesion.id),
 				recursos: {
 					createMany: {
@@ -285,6 +350,10 @@ export async function crearEvento(
 	}
 }
 
+/**
+ * Valida propiedad y estado, guarda la edición y detecta cambios concurrentes para no
+ * sobrescribirlos.
+ */
 export async function editarEvento(
 	formularioRecibido: Record<string, unknown>,
 	id: string,
@@ -292,18 +361,24 @@ export async function editarEvento(
 	archivos: string[],
 ) {
 	try {
-		if (!Number.isInteger(Number(id)) || Number(id) < 1) throw new BadRequestError();
+		if (!Number.isInteger(Number(id)) || Number(id) < 1) {
+			throw new BadRequestError();
+		}
 
 		const datos = eventos_formulario_scheme.safeParse(formularioRecibido);
 
-		if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
+		if (!datos.success) {
+			throw new BadRequestError(mensajeFormulario(datos.error.issues));
+		}
 
 		const existente = await eventosRepository.buscar({
 			where: { id: Number(id), id_organizador: Number(sesion.id) },
 			select: { estado: true, actualizado_en: true, _count: { select: { recursos: true } } },
 		});
 
-		if (!existente) throw new NotFoundError();
+		if (!existente) {
+			throw new NotFoundError();
+		}
 
 		const accion = accionAlEditar(existente.estado, datos.data.accion);
 
@@ -316,27 +391,9 @@ export async function editarEvento(
 					actualizado_en: existente.actualizado_en,
 				},
 				data: {
-					redes_sociales: datos.data.redes_sociales,
-				titulo: datos.data.titulo,
-					descripcion: datos.data.descripcion,
-					inicio: new Date(datos.data.inicio),
-					fin: datos.data.fin ? new Date(datos.data.fin) : null,
-					lugar_evento:
-						[datos.data.localidad, datos.data.direccion].filter(Boolean).join(", ") || null,
-					latitud: datos.data.latitud || null,
-					longitud: datos.data.longitud || null,
-					es_gratuito: datos.data.es_gratuito === "true",
-					precio:
-						datos.data.es_gratuito === "true" || datos.data.precio_a_confirmar === "true"
-							? null
-							: datos.data.precio || null,
-					contacto:
-						[datos.data.telefono, datos.data.correo, datos.data.redes]
-							.filter(Boolean)
-							.join(" | ") || null,
+					...prepararCamposEvento(datos.data),
 					estado: accion === "revision" ? "PENDIENTE_REVISION" : "BORRADOR",
 					motivo_rechazo: null,
-					id_categoria: datos.data.id_categoria,
 					recursos: {
 						createMany: {
 							data: archivos.map((uri, orden) => ({
@@ -358,30 +415,41 @@ export async function editarEvento(
 	}
 }
 
+/** Elimina un evento perteneciente a la cuenta organizadora autenticada. */
 export async function eliminarEvento(id: string, sesion: { id: string; rol: string }) {
-	if (!Number.isInteger(Number(id)) || Number(id) < 1) throw new BadRequestError();
+	if (!Number.isInteger(Number(id)) || Number(id) < 1) {
+		throw new BadRequestError();
+	}
 
 	const { count } = await eventosRepository.eliminarPropio({
 		where: { id: Number(id), id_organizador: Number(sesion.id) },
 	});
 
-	if (count === 0) throw new NotFoundError();
+	if (count === 0) {
+		throw new NotFoundError();
+	}
 }
 
+/** Actualiza el estado de eventos según las reglas del módulo. */
 export async function cambiarEstado(json: unknown, id: string) {
-	if (!Number.isInteger(Number(id)) || Number(id) < 1) throw new BadRequestError();
+	if (!Number.isInteger(Number(id)) || Number(id) < 1) {
+		throw new BadRequestError();
+	}
 
 	const datos = eventos_estado_scheme.safeParse(json);
 
-	if (!datos.success) throw new BadRequestError(mensajeFormulario(datos.error.issues));
+	if (!datos.success) {
+		throw new BadRequestError(mensajeFormulario(datos.error.issues));
+	}
 
 	if (
 		!(await eventosRepository.buscarId({
 			where: { id: Number(id) },
 			select: { id: true },
 		}))
-	)
+	) {
 		throw new NotFoundError();
+	}
 
 	const evento = await eventosRepository.editar({
 		where: { id: Number(id) },
@@ -395,6 +463,10 @@ export async function cambiarEstado(json: unknown, id: string) {
 	return evento;
 }
 
+/**
+ * Aplica las reglas del evento que dependen de varios campos: fechas, coordenadas,
+ * precio y envío a revisión.
+ */
 function validarDatos(datos: Datos) {
 	const inicio = new Date(datos.inicio);
 	const fin = datos.fin ? new Date(datos.fin) : null;
@@ -402,7 +474,9 @@ function validarDatos(datos: Datos) {
 		throw new BadRequestError("La fecha de finalización debe ser posterior al inicio.");
 	}
 	const parseCoordenada = (valor: string, limite: number): number | null => {
-		if (!valor) return null;
+		if (!valor) {
+			return null;
+		}
 		const n = Number(valor);
 		if (!Number.isFinite(n) || Math.abs(n) > limite) {
 			throw new BadRequestError("Coordenadas inválidas.");
@@ -432,14 +506,17 @@ function validarDatos(datos: Datos) {
 		}
 	}
 	const lugar = [datos.direccion, datos.localidad].filter(Boolean).join(" | ");
-	if (lugar.length > 255) throw new BadRequestError("La dirección es demasiado larga.");
+	if (lugar.length > 255) {
+		throw new BadRequestError("La dirección es demasiado larga.");
+	}
 	const contacto = JSON.stringify({
 		telefono: datos.telefono,
 		correo: datos.correo,
 		redes: datos.redes,
 	});
-	if (contacto.length > 255)
+	if (contacto.length > 255) {
 		throw new BadRequestError("Los datos de contacto son demasiado largos.");
+	}
 
 	return {
 		redes_sociales: datos.redes_sociales,
@@ -459,6 +536,10 @@ function validarDatos(datos: Datos) {
 	};
 }
 
+/**
+ * Normaliza el formulario del organizador y valida sus fechas, coordenadas, precio y
+ * datos de contacto.
+ */
 function transformarBody(body: Record<string, unknown>) {
 	const parsed = formulario.safeParse(body);
 	if (!parsed.success) {
@@ -467,18 +548,24 @@ function transformarBody(body: Record<string, unknown>) {
 	return parsed.data;
 }
 
+/** Extrae y valida el identificador de la cuenta organizadora autenticada. */
 function idOrganizador(sesion: { id: string }) {
 	const id = Number(sesion.id);
-	if (!Number.isInteger(id) || id <= 0) throw new ForbiddenError();
+	if (!Number.isInteger(id) || id <= 0) {
+		throw new ForbiddenError();
+	}
 	return id;
 }
 
+/** Comprueba que exista la categoría elegida antes de guardar el evento. */
 async function verificarCategoria(id: number) {
 	const categoria = await eventosRepository.buscarCategoria({
 		where: { id },
 		select: { id: true },
 	});
-	if (!categoria) throw new BadRequestError("Seleccioná una categoría existente.");
+	if (!categoria) {
+		throw new BadRequestError("Seleccioná una categoría existente.");
+	}
 }
 
 const incluir = {
@@ -490,6 +577,7 @@ const incluir = {
 	},
 };
 
+/** Consulta las categorías disponibles en el formulario de eventos. */
 export async function categoriasOrganizador() {
 	const categorias = await eventosRepository.listarCategorias({
 		select: { id: true, nombre: true },
@@ -498,6 +586,10 @@ export async function categoriasOrganizador() {
 	return { categorias };
 }
 
+/**
+ * Obtiene los eventos de la cuenta autenticada, incluidos sus borradores y estados de
+ * revisión.
+ */
 export async function listarPropios(sesion: { id: string; rol: string }) {
 	const eventos = await eventosRepository.listar({
 		where: { id_organizador: idOrganizador(sesion) },
@@ -507,17 +599,23 @@ export async function listarPropios(sesion: { id: string; rol: string }) {
 	return { eventos };
 }
 
+/** Obtiene un evento para editarlo solo si pertenece a la cuenta autenticada. */
 export async function detallePropio(valorId: string, sesion: { id: string; rol: string }) {
 	const id = Number(valorId);
-	if (!Number.isInteger(id) || id <= 0) throw new BadRequestError("Identificador inválido.");
+	if (!Number.isInteger(id) || id <= 0) {
+		throw new BadRequestError("Identificador inválido.");
+	}
 	const evento = await eventosRepository.buscar({
 		where: { id, id_organizador: idOrganizador(sesion) },
 		include: incluir,
 	});
-	if (!evento) throw new NotFoundError("No se encontró el evento.");
+	if (!evento) {
+		throw new NotFoundError("No se encontró el evento.");
+	}
 	return { evento };
 }
 
+/** Guarda un evento desde el panel del organizador y aplica las reglas de borrador o revisión. */
 export async function crearPropio(
 	formularioRecibido: Record<string, unknown>,
 	sesion: { id: string; rol: string },
@@ -547,6 +645,10 @@ export async function crearPropio(
 	return { evento };
 }
 
+/**
+ * Actualiza un evento propio y sus imágenes. Si estaba publicado, debe pasar otra vez
+ * por revisión.
+ */
 export async function editarPropio(
 	formularioRecibido: Record<string, unknown>,
 	valorId: string,
@@ -559,7 +661,9 @@ export async function editarPropio(
 		throw new BadRequestError("Podés agregar hasta cinco imágenes por operación.");
 	}
 	const id = Number(valorId);
-	if (!Number.isInteger(id) || id <= 0) throw new BadRequestError("Identificador inválido.");
+	if (!Number.isInteger(id) || id <= 0) {
+		throw new BadRequestError("Identificador inválido.");
+	}
 	const actual = await eventosRepository.buscar({
 		where: { id, id_organizador: idOrganizador(sesion) },
 		select: {
@@ -569,7 +673,9 @@ export async function editarPropio(
 			_count: { select: { recursos: true } },
 		},
 	});
-	if (!actual) throw new NotFoundError("No se encontró el evento.");
+	if (!actual) {
+		throw new NotFoundError("No se encontró el evento.");
+	}
 	const recibidos = transformarBody(formularioRecibido);
 	recibidos.accion = accionAlEditar(actual.estado, recibidos.accion);
 	const datos = validarDatos(recibidos);
@@ -598,18 +704,25 @@ export async function editarPropio(
 	return { evento };
 }
 
+/** Elimina un evento como administrador y limpia sus archivos asociados. */
 export async function eliminarAdmin(valorId: string) {
 	const id = idValido(valorId);
-	if (!id) throw new BadRequestError("Identificador inválido.");
+	if (!id) {
+		throw new BadRequestError("Identificador inválido.");
+	}
 	const archivos = await eventosRepository.eliminarDefinitivamente(id);
-	if (!archivos) throw new NotFoundError("No se encontró el evento.");
+	if (!archivos) {
+		throw new NotFoundError("No se encontró el evento.");
+	}
 	await limpiarArchivosCuenta({ recursos: archivos });
 }
 
+/** Convierte un conflicto de guardado concurrente en un error comprensible para el usuario. */
 function conflictoEdicion(error: unknown): never {
-	if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025")
+	if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
 		throw new ConflictError(
 			"El evento cambió mientras lo editabas. Recargá la página e intentá nuevamente.",
 		);
+	}
 	throw error;
 }

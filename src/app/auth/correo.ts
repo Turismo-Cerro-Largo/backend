@@ -7,28 +7,53 @@ import { connect } from "node:tls";
 import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
 import { correoRecuperacion, correoVerificacion } from "./plantillas-correo.js";
 
+/**
+ * Abre la conexión TLS con Gmail y completa el callback una sola vez, incluso si falla o
+ * vence el tiempo de espera.
+ */
 const socketGmail: NonNullable<SMTPTransport.Options["getSocket"]> = (_opciones, callback) => {
-	const socket = connect({ host: "smtp.gmail.com", port: 465, servername: "smtp.gmail.com", rejectUnauthorized: true });
+	const socket = connect({
+		host: "smtp.gmail.com",
+		port: 465,
+		servername: "smtp.gmail.com",
+		rejectUnauthorized: true,
+	});
 	let terminado = false;
-	const timer = setTimeout(() => socket.destroy(new Error("Tiempo de conexión SMTP agotado.")), 10000);
+	const timer = setTimeout(
+		() => socket.destroy(new Error("Tiempo de conexión SMTP agotado.")),
+		10000,
+	);
 	socket.once("error", (error) => {
 		clearTimeout(timer);
-		if (!terminado) { terminado = true; callback(error, {}); }
+		if (!terminado) {
+			terminado = true;
+			callback(error, {});
+		}
 	});
 	socket.once("secureConnect", () => {
 		clearTimeout(timer);
-		if (!terminado) { terminado = true; callback(null, { connection: socket, secured: true }); }
+		if (!terminado) {
+			terminado = true;
+			callback(null, { connection: socket, secured: true });
+		}
 	});
 };
 
+/**
+ * Valida la configuración de Gmail y quita los espacios de la contraseña de aplicación
+ * sin registrarla.
+ */
 function cuentaGmail() {
 	const user = process.env.GMAIL_USER?.trim() || "";
 	// Google presenta la contraseña de aplicación en grupos separados por espacios.
 	const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, "");
-	if (!z.email().safeParse(user).success || !/^[a-zA-Z0-9]{16}$/.test(pass)) return null;
+	if (!z.email().safeParse(user).success || !/^[a-zA-Z0-9]{16}$/.test(pass)) {
+		return null;
+	}
 	return { user, pass };
 }
 
+/** Indica si están disponibles los datos necesarios para enviar correo. */
 export function correoConfigurado() {
 	if (process.env.MAIL_MODE === "local") {
 		return (
@@ -39,6 +64,10 @@ export function correoConfigurado() {
 	return process.env.MAIL_MODE === "gmail" && cuentaGmail() !== null;
 }
 
+/**
+ * Resuelve el origen autorizado del frontend para construir enlaces de correo y
+ * redirecciones.
+ */
 export function origenRecuperacion() {
 	const url = new URL(process.env.APP_PUBLIC_URL || "http://localhost:5173");
 	if (
@@ -57,8 +86,11 @@ export function origenRecuperacion() {
 	return url.origin;
 }
 
+/** Entrega el enlace de recuperación mediante el transporte configurado. */
 export async function enviarRecuperacion(email: string, token: string) {
-	if (!correoConfigurado()) throw new Error("Correo no configurado.");
+	if (!correoConfigurado()) {
+		throw new Error("Correo no configurado.");
+	}
 	const gmail = cuentaGmail();
 	// El fragmento no viaja en Referer, solicitudes GET ni logs HTTP.
 	const enlace = `${origenRecuperacion()}/restablecer-contrasena#token=${encodeURIComponent(token)}`;
@@ -80,10 +112,11 @@ export async function enviarRecuperacion(email: string, token: string) {
 		});
 		return;
 	}
-	if (!gmail)
+	if (!gmail) {
 		throw new Error(
 			"Configurá GMAIL_USER y una contraseña de aplicación de Google de 16 caracteres.",
 		);
+	}
 	const transport = nodemailer.createTransport({
 		getSocket: socketGmail,
 		host: "smtp.gmail.com",
@@ -102,6 +135,7 @@ export async function enviarRecuperacion(email: string, token: string) {
 		transport.close();
 	}
 }
+/** Entrega el código de verificación sin crear una sesión ni aprobar una cuenta. */
 export async function enviarCodigoRegistro(email: string, codigo: string) {
 	if (!correoConfigurado()) {
 		throw new Error("El correo no está configurado.");

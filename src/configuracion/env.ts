@@ -1,4 +1,3 @@
-// src/configuracion/env.ts
 import { z } from "zod";
 
 export const env = z

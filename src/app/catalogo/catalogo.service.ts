@@ -10,9 +10,12 @@ import { BadRequestError, NotFoundError } from "../../configuracion/AppError.js"
 import { idValido } from "../shared/parametros.js";
 import { responderObjeto, storageRemoto } from "../../services/storage.service.js";
 
+/** Consulta hasta 500 marcadores publicados e indica si se recortaron los resultados. */
 export async function lugaresMapa(query: Record<string, string | undefined>) {
 	const buscar = (query.buscar || "").trim();
-	if (buscar.length > 100) throw new BadRequestError();
+	if (buscar.length > 100) {
+		throw new BadRequestError();
+	}
 	const lugares = await ubicacionRepository.findMany({
 		where: {
 			estado: "PUBLICADO",
@@ -45,6 +48,7 @@ export async function lugaresMapa(query: Record<string, string | undefined>) {
 	};
 }
 
+/** Comprueba la visibilidad y entrega el archivo; admite peticiones parciales para videos. */
 export async function servirRecurso(
 	idRecibido: string,
 	range: string | undefined,
@@ -52,9 +56,13 @@ export async function servirRecurso(
 	sesion: ObtenerSesion,
 ) {
 	const id = idValido(idRecibido);
-	if (!id) throw new NotFoundError();
+	if (!id) {
+		throw new NotFoundError();
+	}
 	const recurso = await recursoVisible(sesion, { id });
-	if (!recurso) throw new NotFoundError();
+	if (!recurso) {
+		throw new NotFoundError();
+	}
 	const evento = /^\/api\/organizador\/eventos\/media\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/.exec(
 		recurso.uri,
 	);
@@ -72,19 +80,29 @@ export async function servirRecurso(
 			: demo
 				? `publico/demo/${demo[1]}`
 				: null;
-	if (!clave) throw new NotFoundError();
+	if (!clave) {
+		throw new NotFoundError();
+	}
 	if (storageRemoto()) {
 		const video = /\.(mp4|webm)$/.test(clave);
-		if (recurso.tipo !== (video ? "VIDEO" : "IMAGEN")) throw new NotFoundError();
+		if (recurso.tipo !== (video ? "VIDEO" : "IMAGEN")) {
+			throw new NotFoundError();
+		}
 		const respuesta = await responderObjeto(clave, video ? range : undefined, esHead);
-		if (!respuesta) throw new NotFoundError();
+		if (!respuesta) {
+			throw new NotFoundError();
+		}
 		return respuesta;
 	}
 	const archivo = path.resolve(clave);
 	if (/\.(mp4|webm)$/.test(archivo)) {
-		if (recurso.tipo !== "VIDEO") throw new NotFoundError();
+		if (recurso.tipo !== "VIDEO") {
+			throw new NotFoundError();
+		}
 		const info = await stat(archivo).catch(() => null);
-		if (!info?.isFile()) throw new NotFoundError();
+		if (!info?.isFile()) {
+			throw new NotFoundError();
+		}
 		const headers = new Headers({
 			"Content-Type": archivo.endsWith(".webm") ? "video/webm" : "video/mp4",
 			"Accept-Ranges": "bytes",
@@ -96,11 +114,12 @@ export async function servirRecurso(
 
 		if (range) {
 			const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-			if (!m || (!m[1] && !m[2]))
+			if (!m || (!m[1] && !m[2])) {
 				return new Response(null, {
 					status: 416,
 					headers: { "Content-Range": `bytes */${info.size}` },
 				});
+			}
 			inicio = m[1] ? Number(m[1]) : Math.max(0, info.size - Number(m[2]));
 			fin = m[1] && m[2] ? Math.min(Number(m[2]), fin) : fin;
 			if (
@@ -109,11 +128,12 @@ export async function servirRecurso(
 				inicio > fin ||
 				inicio >= info.size ||
 				(!m[1] && Number(m[2]) === 0)
-			)
+			) {
 				return new Response(null, {
 					status: 416,
 					headers: { "Content-Range": `bytes */${info.size}` },
 				});
+			}
 			headers.set("Content-Range", `bytes ${inicio}-${fin}/${info.size}`);
 		}
 		headers.set("Content-Length", String(fin - inicio + 1));
@@ -126,7 +146,9 @@ export async function servirRecurso(
 			{ status: range ? 206 : 200, headers },
 		);
 	}
-	if (recurso.tipo !== "IMAGEN") throw new NotFoundError();
+	if (recurso.tipo !== "IMAGEN") {
+		throw new NotFoundError();
+	}
 	let bytes: Buffer;
 	try {
 		bytes = await readFile(archivo);

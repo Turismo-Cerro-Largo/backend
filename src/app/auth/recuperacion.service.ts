@@ -13,13 +13,17 @@ const respuesta = {
 		"Si el correo corresponde a una cuenta con contraseña, recibirás un enlace para recuperarla.",
 };
 
-const digest = (v: string) => createHash("sha256").update(v).digest("hex");
+/** Calcula SHA-256 para guardar o comparar un identificador sin conservar su valor original. */
+const digest = (v: string) => {
+	return createHash("sha256").update(v).digest("hex");
+};
 
 import { admitirIntento } from "../../services/rate-limit.service.js";
 export { admitirIntento };
 
 let pendientes = 0;
 
+/** Busca una cuenta activa con contraseña, guarda el token de recuperación y solicita la entrega del correo. */
 async function procesar(email: string) {
 	const [usuario, org] = await Promise.all([
 		usuarioRepository.findUnique({
@@ -32,7 +36,9 @@ async function procesar(email: string) {
 		}),
 	]);
 	const cuenta = usuario ?? org;
-	if ((usuario && org) || !cuenta?.passhash || cuenta.estado_acceso !== "ACTIVO") return;
+	if ((usuario && org) || !cuenta?.passhash || cuenta.estado_acceso !== "ACTIVO") {
+		return;
+	}
 	const token = randomBytes(32).toString("hex");
 	const solicitud = await solicitudRecuperacionRepository.create({
 		data: {
@@ -52,17 +58,22 @@ async function procesar(email: string) {
 	}
 }
 
+/** Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta genérica para correos no registrados. */
 export async function solicitar(json: unknown) {
 	const datos = correoSchema.safeParse(json);
-	if (!datos.success) throw new BadRequestError("Ingresá un correo válido.");
-	if (!correoConfigurado())
+	if (!datos.success) {
+		throw new BadRequestError("Ingresá un correo válido.");
+	}
+	if (!correoConfigurado()) {
 		return {
 			datos: { message: "La recuperación por correo aún no está configurada. Contactá al equipo." },
 			status: 503 as const,
 		};
+	}
 	origenRecuperacion();
 	const permitido =
-		(await admitirIntento("correo:" + datos.data.email, 3)) && (await admitirIntento("envios-global", 100));
+		(await admitirIntento("correo:" + datos.data.email, 3)) &&
+		(await admitirIntento("envios-global", 100));
 	if (permitido && pendientes < 10) {
 		pendientes++;
 		await procesar(datos.data.email)
@@ -76,20 +87,23 @@ export async function solicitar(json: unknown) {
 	return { datos: respuesta, status: 202 as const };
 }
 
+/** Consume un token válido y cambia la contraseña de la cuenta; invalida sus sesiones anteriores. */
 export async function confirmar(json: unknown) {
 	const datos = resetSchema.safeParse(json);
-	if (!datos.success)
+	if (!datos.success) {
 		throw new BadRequestError(
 			"Revisá el enlace y usá entre 8 y 32 caracteres, con mayúscula y minúscula.",
 		);
+	}
 	if (
 		!(await admitirIntento("confirmaciones-global", 100)) ||
 		!(await admitirIntento("token:" + datos.data.token, 5))
-	)
+	) {
 		return {
 			datos: { message: "Demasiados intentos. Esperá unos minutos." },
 			status: 429 as const,
 		};
+	}
 	const token = digest(datos.data.token);
 	const solicitud = await solicitudRecuperacionRepository.findUnique({ where: { token } });
 	if (
@@ -97,8 +111,9 @@ export async function confirmar(json: unknown) {
 		solicitud.usado ||
 		solicitud.fecha_expiracion <= new Date() ||
 		Boolean(solicitud.id_usuario) === Boolean(solicitud.id_organizador)
-	)
+	) {
 		throw new BadRequestError("El enlace es inválido o venció. Solicitá uno nuevo.");
+	}
 	const passhash = await hash(datos.data.password, {
 		memoryCost: 19456,
 		timeCost: 2,

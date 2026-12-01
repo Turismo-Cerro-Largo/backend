@@ -1,5 +1,3 @@
-// src/app/categorias/categorias.scheme.ts
-
 import z from "zod";
 
 export const categoria_scheme = z.object({

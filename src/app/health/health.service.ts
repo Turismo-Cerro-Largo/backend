@@ -1,5 +1,9 @@
 import { comprobarBase } from "./health.repository.js";
 
+/**
+ * Comprueba la conexión a la base y mide su respuesta. No expone detalles internos al
+ * cliente.
+ */
 export async function comprobarSalud() {
 	const inicio = Date.now();
 	try {

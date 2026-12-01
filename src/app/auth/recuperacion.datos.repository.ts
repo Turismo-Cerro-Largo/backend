@@ -1,18 +1,21 @@
 import { prisma } from "../../configuracion/db.js";
 import type { Prisma } from "../../configuracion/generated/prisma/client.js";
 
+/** Crea un registro de autenticación mediante Prisma. */
 export function create<T extends Prisma.SolicitudRecuperacionCreateArgs>(
 	args: Prisma.SelectSubset<T, Prisma.SolicitudRecuperacionCreateArgs>,
 ) {
 	return prisma.solicitudRecuperacion.create(args);
 }
 
+/** Actualiza un registro de autenticación mediante Prisma. */
 export function update<T extends Prisma.SolicitudRecuperacionUpdateArgs>(
 	args: Prisma.SelectSubset<T, Prisma.SolicitudRecuperacionUpdateArgs>,
 ) {
 	return prisma.solicitudRecuperacion.update(args);
 }
 
+/** Busca un registro por una clave única de autenticación mediante Prisma. */
 export function findUnique<T extends Prisma.SolicitudRecuperacionFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.SolicitudRecuperacionFindUniqueArgs>,
 ) {

@@ -1,4 +1,3 @@
-// src/app/organizador/organizador.scheme.ts
 import z from "zod";
 import { departamentos } from "./organizador.consts.js";
 

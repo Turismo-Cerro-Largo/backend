@@ -4,6 +4,10 @@ import type { leerSesion } from "../../middleware/Session.js";
 
 export type ObtenerSesion = () => ReturnType<typeof leerSesion>;
 
+/**
+ * Autoriza un recurso publicado o uno que pertenezca a la cuenta. Los recursos ambiguos
+ * no se sirven.
+ */
 export async function recursoVisible(
 	obtenerSesion: ObtenerSesion,
 	filtro: { id?: number; uri?: string | { in: string[] } },
@@ -19,12 +23,18 @@ export async function recursoVisible(
 		},
 	});
 	// No servir recursos ambiguos o sin relación a contenido.
-	if (!recurso || Boolean(recurso.evento) === Boolean(recurso.ubicacion)) return null;
-	if (recurso.evento?.estado === "PUBLICADO" || recurso.ubicacion?.estado === "PUBLICADO")
+	if (!recurso || Boolean(recurso.evento) === Boolean(recurso.ubicacion)) {
+		return null;
+	}
+	if (recurso.evento?.estado === "PUBLICADO" || recurso.ubicacion?.estado === "PUBLICADO") {
 		return recurso;
+	}
 	const sesion = await obtenerSesion().catch(() => null);
-	if (sesion?.tipo === "usuario" && sesion.rol === "ADMINISTRADOR") return recurso;
-	if (sesion?.tipo === "organizador" && recurso.evento?.id_organizador === Number(sesion.id))
+	if (sesion?.tipo === "usuario" && sesion.rol === "ADMINISTRADOR") {
 		return recurso;
+	}
+	if (sesion?.tipo === "organizador" && recurso.evento?.id_organizador === Number(sesion.id)) {
+		return recurso;
+	}
 	return null;
 }

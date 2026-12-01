@@ -7,33 +7,44 @@ import {
 	guardarFotoPerfil,
 } from "../services/archivos.service.js";
 
-export const ArchivosPublicos = (formatos: string[], tamanioMB: number, maxArchivos = 20) =>
-	createMiddleware<{ Variables: { recursos: string[] } }>(async (c, next) => {
+/**
+ * Valida las cargas públicas, guarda sus nombres en el contexto y limpia los archivos si
+ * el procesamiento falla.
+ */
+export const ArchivosPublicos = (formatos: string[], tamanioMB: number, maxArchivos = 20) => {
+	return createMiddleware<{ Variables: { recursos: string[] } }>(async (c, next) => {
 		const body = await c.req.parseBody({ all: true });
 		const valor = body.recursos;
 		const recursos = (valor === undefined ? [] : Array.isArray(valor) ? valor : [valor]).filter(
 			(recurso) =>
 				recurso !== "" && !(recurso instanceof File && recurso.name === "" && recurso.size === 0),
 		);
-		if (recursos.length > maxArchivos || recursos.some((recurso) => !(recurso instanceof File)))
+		if (recursos.length > maxArchivos || recursos.some((recurso) => !(recurso instanceof File))) {
 			throw new BadRequestError("Cantidad o tipo de archivos inválidos.");
+		}
 		const guardados = await guardarArchivos("publicos", recursos as File[], formatos, tamanioMB);
 		c.set("recursos", guardados);
 		try {
 			await next();
-			if (c.res.status >= 400) await borrarArchivos("publicos", guardados);
+			if (c.res.status >= 400) {
+				await borrarArchivos("publicos", guardados);
+			}
 		} catch (error) {
 			await borrarArchivos("publicos", guardados);
 			throw error;
 		}
 	});
+};
 
-export const ArchivosPrivados = () =>
-	createMiddleware<{ Variables: { fotoCedulaFrente: string; fotoCedulaDorso: string } }>(
+/** Valida y guarda las dos imágenes de cédula sin hacerlas públicas. */
+export const ArchivosPrivados = () => {
+	return createMiddleware<{ Variables: { fotoCedulaFrente: string; fotoCedulaDorso: string } }>(
 		async (c, next) => {
 			const body = await c.req.parseBody({ all: true });
 			const archivos = [body.fotoCedulaFrente, body.fotoCedulaDorso];
-			if (archivos.some((archivo) => !(archivo instanceof File))) throw new BadRequestError();
+			if (archivos.some((archivo) => !(archivo instanceof File))) {
+				throw new BadRequestError();
+			}
 			const guardados = await guardarArchivos(
 				"privados",
 				archivos as File[],
@@ -44,28 +55,39 @@ export const ArchivosPrivados = () =>
 			c.set("fotoCedulaDorso", guardados[1]!);
 			try {
 				await next();
-				if (c.res.status >= 400) await borrarArchivos("privados", guardados);
+				if (c.res.status >= 400) {
+					await borrarArchivos("privados", guardados);
+				}
 			} catch (error) {
 				await borrarArchivos("privados", guardados);
 				throw error;
 			}
 		},
 	);
+};
 
-export const borrar_publicos = (nombres: readonly string[]) => borrarArchivos("publicos", nombres);
+/** Limpia los archivos públicos indicados mediante el servicio de almacenamiento. */
+export const borrar_publicos = (nombres: readonly string[]) => {
+	return borrarArchivos("publicos", nombres);
+};
 
-export const ArchivosFotoPerfil = () =>
-	createMiddleware<{ Variables: { fotoPerfil: string } }>(async (c, next) => {
+/** Valida la foto de perfil y limpia la carga nueva si no se puede guardar el cambio. */
+export const ArchivosFotoPerfil = () => {
+	return createMiddleware<{ Variables: { fotoPerfil: string } }>(async (c, next) => {
 		const body = await c.req.parseBody();
-		if (!(body.foto instanceof File))
+		if (!(body.foto instanceof File)) {
 			throw new BadRequestError("Elegí una imagen JPG, PNG o WebP de hasta 3 MB.");
+		}
 		const nombre = await guardarFotoPerfil(body.foto);
 		c.set("fotoPerfil", nombre);
 		try {
 			await next();
-			if (c.res.status >= 400) await borrarFotoPerfil(nombre);
+			if (c.res.status >= 400) {
+				await borrarFotoPerfil(nombre);
+			}
 		} catch (error) {
 			await borrarFotoPerfil(nombre);
 			throw error;
 		}
 	});
+};

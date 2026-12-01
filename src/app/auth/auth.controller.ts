@@ -1,3 +1,11 @@
+import { describeRoute } from "hono-openapi";
+import { documentarCuerpo } from "../../documentacion/cuerpos.js";
+import { z } from "zod";
+import {
+	auth_usuario_login_scheem,
+	auth_usuario_register_scheem,
+	auth_organizador_register_scheem,
+} from "./auth.schema.js";
 import { origenRecuperacion } from "./correo.js";
 import { type Context, Hono } from "hono";
 import { BadRequestError, CuentaBloqueadaError } from "../../configuracion/AppError.js";
@@ -13,25 +21,87 @@ const app = new Hono();
 
 app.post(
 	"/login",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Iniciar sesión con correo y contraseña",
+		description:
+			"Valida Turnstile y las credenciales. Solo una cuenta verificada y habilitada obtiene una cookie de sesión. Acceso: público.",
+		security: [],
+		requestBody: documentarCuerpo(
+			auth_usuario_login_scheem.extend({ turnstileToken: z.string().min(1) }),
+			"multipart/form-data",
+		),
+		responses: {
+			200: { description: "Consulta u operación completada." },
+			400: { description: "Datos inválidos. Revisá el formulario y sus reglas." },
+			403: { description: "Origen no autorizado, verificación rechazada o acceso insuficiente." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
 	bodyLimitado(32, "KB"),
 	verificarTurnstile("login"),
-	async (c) => {
-		const resultado = await servicio.iniciarSesion(await c.req.parseBody());
-		if (resultado.status === 200) await crear_sesion(c, resultado.cuenta);
-		return c.json(resultado.datos, resultado.status);
+	async (contexto) => {
+		const resultado = await servicio.iniciarSesion(await contexto.req.parseBody());
+		if (resultado.status === 200) {
+			await crear_sesion(contexto, resultado.cuenta);
+		}
+		return contexto.json(resultado.datos, resultado.status);
 	},
 );
 
-app.post("/register", bodyLimitado(64, "KB"), verificarTurnstile("register"), async (c) => {
-	const resultado = await servicio.registrarTurista(await c.req.parseBody());
-	return c.json(resultado.datos, resultado.status);
-});
+app.post(
+	"/register",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Registrar un turista",
+		description:
+			"Crea la cuenta sin iniciar sesión y envía un código de verificación al correo. Acceso: público.",
+		security: [],
+		requestBody: documentarCuerpo(
+			auth_usuario_register_scheem.extend({ turnstileToken: z.string().min(1) }),
+			"multipart/form-data",
+		),
+		responses: {
+			201: { description: "Consulta u operación completada." },
+			400: { description: "Datos inválidos. Revisá el formulario y sus reglas." },
+			403: { description: "Origen no autorizado, verificación rechazada o acceso insuficiente." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
+	bodyLimitado(64, "KB"),
+	verificarTurnstile("register"),
+	async (contexto) => {
+		const resultado = await servicio.registrarTurista(await contexto.req.parseBody());
+		return contexto.json(resultado.datos, resultado.status);
+	},
+);
 
 app.post(
 	"/register-organizador",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Registrar un organizador",
+		description:
+			"Recibe el formulario y ambas fotos de la cédula. El RUT/RUC es opcional. Requiere verificar el correo y posterior aprobación administrativa. Acceso: público.",
+		security: [],
+		requestBody: documentarCuerpo(
+			auth_organizador_register_scheem.extend({
+				turnstileToken: z.string().min(1),
+				fotoCedulaFrente: z.file(),
+				fotoCedulaDorso: z.file(),
+			}),
+			"multipart/form-data",
+		),
+		responses: {
+			201: { description: "Consulta u operación completada." },
+			400: { description: "Datos inválidos. Revisá el formulario y sus reglas." },
+			403: { description: "Origen no autorizado, verificación rechazada o acceso insuficiente." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
 	bodyLimitado(20, "MB"),
-	async (c, next) => {
-		const body = await c.req.parseBody();
+	async (contexto, siguiente) => {
+		const body = await contexto.req.parseBody();
 
 		if (
 			body.aceptaTerminos !== "si" ||
@@ -41,40 +111,88 @@ app.post(
 			throw new BadRequestError("Debés aceptar los términos y la política de privacidad.");
 		}
 
-		await next();
+		await siguiente();
 	},
 	verificarTurnstile("register-organizador"),
 	ArchivosPrivados(),
-	async (c) => {
+	async (contexto) => {
 		const resultado = await servicio.registrarOrganizador(
-			await c.req.parseBody(),
-			c.get("fotoCedulaFrente"),
-			c.get("fotoCedulaDorso"),
+			await contexto.req.parseBody(),
+			contexto.get("fotoCedulaFrente"),
+			contexto.get("fotoCedulaDorso"),
 		);
-		return c.json(resultado.datos, resultado.status);
+		return contexto.json(resultado.datos, resultado.status);
 	},
 );
 
-app.get("/google", Google(), async (c) => {
-	try {
-		await crear_sesion(c, await servicio.iniciarConGoogle(c.get("user-google")));
-	} catch (error) {
-		if (error instanceof CuentaBloqueadaError)
-			return c.redirect(origenRecuperacion() + "/cuenta-bloqueada");
-		throw error;
-	}
-	return c.redirect(origenRecuperacion() + "/");
-});
+app.get(
+	"/google",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Iniciar sesión con Google",
+		description:
+			"Inicia OAuth o procesa su callback. Google redirige al sitio al completar la autenticación. Acceso: público.",
+		security: [],
+		responses: {
+			302: { description: "Redirección al destino indicado." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
+	Google(),
+	async (contexto) => {
+		try {
+			await crear_sesion(contexto, await servicio.iniciarConGoogle(contexto.get("user-google")));
+		} catch (error) {
+			if (error instanceof CuentaBloqueadaError) {
+				return contexto.redirect(origenRecuperacion() + "/cuenta-bloqueada");
+			}
+			throw error;
+		}
+		return contexto.redirect(origenRecuperacion() + "/");
+	},
+);
 
-app.get("/check", async (c) => {
-	const sesion = await leerSesion(c);
-	c.header("Cache-Control", "private, no-store");
-	return c.json(await servicio.consultarSesion(sesion));
-});
+app.get(
+	"/check",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Consultar la cuenta de la sesión actual",
+		description:
+			"Comprueba la cookie y devuelve el rol vigente. Una sesión vencida, revocada o bloqueada no permite acceder. Acceso: cuenta autenticada.",
+		security: [{ sesion: [] }],
+		responses: {
+			200: { description: "Consulta u operación completada." },
+			401: { description: "No hay una sesión válida." },
+			403: { description: "La cuenta está bloqueada o no tiene el permiso requerido." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
+	async (contexto) => {
+		const sesion = await leerSesion(contexto);
+		contexto.header("Cache-Control", "private, no-store");
+		return contexto.json(await servicio.consultarSesion(sesion));
+	},
+);
 
-app.on(["POST"], "/logout", async (c: Context) => {
-	await cerrar_sesion(c);
-	return c.json({ message: "Exito" }, 200);
-});
+app.on(
+	["POST"],
+	"/logout",
+	describeRoute({
+		tags: ["auth"],
+		summary: "Cerrar sesión",
+		description: "Revoca la sesión en la base y elimina la cookie del navegador. Acceso: público.",
+		security: [],
+		responses: {
+			200: { description: "Consulta u operación completada." },
+			400: { description: "Datos inválidos. Revisá el formulario y sus reglas." },
+			403: { description: "Origen no autorizado, verificación rechazada o acceso insuficiente." },
+			429: { description: "Se alcanzó el límite de intentos." },
+		},
+	}),
+	async (contexto: Context) => {
+		await cerrar_sesion(contexto);
+		return contexto.json({ message: "Exito" }, 200);
+	},
+);
 
 export { app as AuthRoute };

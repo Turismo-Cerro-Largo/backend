@@ -1,6 +1,7 @@
 import { prisma } from "../../configuracion/db.js";
 import type { Prisma, Localidad } from "../../configuracion/generated/prisma/client.js";
 
+/** Actualiza la localidad y las referencias relacionadas dentro de la transacción del recurso. */
 export function actualizarLocalidad(
 	id: number,
 	campos: Omit<Prisma.LocalidadUncheckedUpdateInput, "nombre"> & { nombre: string },
