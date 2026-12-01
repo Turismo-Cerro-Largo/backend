@@ -13,8 +13,11 @@ import * as usuarioRepository from "./usuarios.repository.js";
 import * as favoritoRepository from "../favoritos/favoritos.repository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../configuracion/AppError.js";
 
+/** Convierte un parámetro de paginación y comprueba sus límites antes de consultar la base. */
 const entero = (v: string | undefined, porDefecto: number, max: number) => {
-	if (v === undefined) return porDefecto;
+	if (v === undefined) {
+		return porDefecto;
+	}
 
 	const n = Number(v);
 
@@ -25,6 +28,10 @@ const entero = (v: string | undefined, porDefecto: number, max: number) => {
 	return n;
 };
 
+/**
+ * Devuelve un entero positivo seguro o null si el parámetro no representa un
+ * identificador válido.
+ */
 const idValido = (valor: string) => {
 	const id = Number(valor);
 
@@ -52,6 +59,7 @@ const camposLista = {
 	},
 } as const;
 
+/** Consulta usuarios con los filtros indicados. */
 export async function listar(query: Record<string, string | undefined>) {
 	const buscar = (query.buscar || "").trim();
 	const departamento = (query.departamento || "").trim();
@@ -144,6 +152,7 @@ export async function listar(query: Record<string, string | undefined>) {
 	};
 }
 
+/** Consulta los lugares guardados por la cuenta indicada. */
 export async function favoritos(valorId: string, query: Record<string, string | undefined>) {
 	const id = idValido(valorId);
 
@@ -234,6 +243,7 @@ export async function favoritos(valorId: string, query: Record<string, string | 
 	};
 }
 
+/** Busca la ficha de usuarios y rechaza un recurso inexistente. */
 export async function detalle(valorId: string) {
 	const id = idValido(valorId);
 
@@ -256,24 +266,41 @@ export async function detalle(valorId: string) {
 	return usuario;
 }
 
-export const cambiarAcceso = (id: string, estado: EstadoAcceso) =>
-	gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
+/** Aplica las reglas compartidas para bloquear o habilitar la cuenta indicada. */
+export const cambiarAcceso = (id: string, estado: EstadoAcceso) => {
+	return gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
+};
 
+/** Comprueba las reglas de eliminación de usuarios antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const id = idValido(valorId);
 	const cuenta = await usuarioRepository.findUnique({ where: { id }, select: { rol: true } });
-	if (!cuenta) throw new NotFoundError();
-	if (cuenta.rol !== "TURISTA") throw new ForbiddenError("No se puede eliminar una cuenta administradora.");
+	if (!cuenta) {
+		throw new NotFoundError();
+	}
+	if (cuenta.rol !== "TURISTA") {
+		throw new ForbiddenError("No se puede eliminar una cuenta administradora.");
+	}
 	const archivos = await usuarioRepository.eliminarDefinitivamente(id);
-	if (!archivos) throw new NotFoundError();
+	if (!archivos) {
+		throw new NotFoundError();
+	}
 	await limpiarArchivosCuenta(archivos);
 }
 
+/**
+ * Crea una cuenta administradora con contraseña protegida; la respuesta nunca incluye el
+ * hash.
+ */
 export async function crearAdministrador(body: unknown) {
 	const datos = administradorSchema.safeParse(body);
-	if (!datos.success) throw new BadRequestError("Revisá el nombre, el correo y la contraseña.");
+	if (!datos.success) {
+		throw new BadRequestError("Revisá el nombre, el correo y la contraseña.");
+	}
 	const { password, ...perfil } = datos.data;
-	if (await correoEnUso(perfil.email)) throw new ConflictError("Ese correo ya está registrado.");
+	if (await correoEnUso(perfil.email)) {
+		throw new ConflictError("Ese correo ya está registrado.");
+	}
 	const passhash = await hash(password, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
 	try {
 		return await usuarioRepository.create({
@@ -281,8 +308,9 @@ export async function crearAdministrador(body: unknown) {
 			select: { id: true, nombres: true, apellidos: true, email: true, rol: true },
 		});
 	} catch (error) {
-		if ((error as { code?: string }).code === "P2002")
+		if ((error as { code?: string }).code === "P2002") {
 			throw new ConflictError("Ese correo ya está registrado.");
+		}
 		throw error;
 	}
 }

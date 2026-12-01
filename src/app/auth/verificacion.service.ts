@@ -1,9 +1,9 @@
+import { datosSchema, confirmarSchema } from "./verificacion.schema.js";
 import * as verificacionCorreoRepository from "./verificacion.datos.repository.js";
 import * as transacciones from "./verificacion.repository.js";
 import * as usuarioRepository from "../usuarios/usuarios.repository.js";
 import * as organizadorRepository from "../organizadores/organizadores.repository.js";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
 import { env } from "../../configuracion/env.js";
 import { BadRequestError } from "../../configuracion/AppError.js";
 import { admitirIntento } from "./recuperacion.service.js";
@@ -11,20 +11,20 @@ import { correoConfigurado, enviarCodigoRegistro } from "./correo.js";
 
 type Tipo = "TURISTA" | "ORGANIZADOR";
 
-const datosSchema = z.object({
-	email: z.string().trim().toLowerCase().email().max(254),
-});
-
-const confirmarSchema = datosSchema.extend({
-	codigo: z.string().regex(/^\d{6}$/),
-});
-
 const DURACION = 15 * 60 * 1000;
 
+/**
+ * Calcula una firma del código vinculada al correo y al tipo de cuenta para no guardar
+ * el código original.
+ */
 function firma(email: string, tipo: Tipo, codigo: string) {
 	return createHmac("sha256", env.COOKIE_SECRET).update(`${tipo}:${email}:${codigo}`).digest("hex");
 }
 
+/**
+ * Guarda el hash de un código nuevo y envía el correo. Si falla la entrega, restaura el
+ * código anterior cuando corresponde.
+ */
 export async function emitirCodigoRegistro(email: string, tipo: Tipo) {
 	if (!correoConfigurado()) {
 		throw new Error("Correo no configurado.");
@@ -57,22 +57,39 @@ export async function emitirCodigoRegistro(email: string, tipo: Tipo) {
 		if (anterior) {
 			await verificacionCorreoRepository.updateMany({
 				where: { email, codigo_hash: codigoHash },
-				data: { tipo: anterior.tipo, codigo_hash: anterior.codigo_hash, expira_en: anterior.expira_en, intentos: anterior.intentos },
+				data: {
+					tipo: anterior.tipo,
+					codigo_hash: anterior.codigo_hash,
+					expira_en: anterior.expira_en,
+					intentos: anterior.intentos,
+				},
 			});
 		} else {
 			await verificacionCorreoRepository.deleteMany({ where: { email, codigo_hash: codigoHash } });
 		}
-		const detalle = error as { code?: string; responseCode?: number; command?: string; message?: string };
+		const detalle = error as {
+			code?: string;
+			responseCode?: number;
+			command?: string;
+			message?: string;
+		};
 		console.error("Falló el envío del código de registro", {
 			code: detalle.code,
 			responseCode: detalle.responseCode,
 			command: detalle.command,
-			conexion: detalle.code === "ESOCKET" ? detalle.message?.replace(/[\w.+-]+@[\w.-]+/g, "[correo]").slice(0, 250) : undefined,
+			conexion:
+				detalle.code === "ESOCKET"
+					? detalle.message?.replace(/[\w.+-]+@[\w.-]+/g, "[correo]").slice(0, 250)
+					: undefined,
 		});
 		throw error;
 	}
 }
 
+/**
+ * Comprueba el código, consume la verificación y marca el correo como verificado sin
+ * iniciar sesión.
+ */
 export async function confirmar(json: unknown) {
 	const datos = confirmarSchema.safeParse(json);
 
@@ -145,6 +162,7 @@ export async function confirmar(json: unknown) {
 	};
 }
 
+/** Emite otro código respetando los límites de reenvío y el estado actual de la cuenta. */
 export async function reenviar(json: unknown) {
 	const datos = datosSchema.safeParse(json);
 

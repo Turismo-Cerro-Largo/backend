@@ -1,4 +1,3 @@
-// src/app/organizador/organizador.consts.ts
 export const departamentos = [
 	"Artigas",
 	"Canelones",

@@ -13,27 +13,47 @@ const respuesta = {
 		"Si el correo corresponde a una cuenta con contraseña, recibirás un enlace para recuperarla.",
 };
 
-const digest = (v: string) => createHash("sha256").update(v).digest("hex");
+/** Calcula SHA-256 para guardar o comparar un identificador sin conservar su valor original. */
+const digest = (valor: string) => {
+	return createHash("sha256").update(valor).digest("hex");
+};
 
-const intentos = new Map<string, { n: number; hasta: number }>();
+const intentos = new Map<string, { cantidad: number; venceEn: number }>();
 
+/**
+ * Consume un intento dentro de una ventana de tiempo. Devuelve false cuando se alcanza
+ * el límite.
+ */
 export function admitirIntento(clave: string, limite: number, ventana = 15 * 60 * 1000) {
 	const ahora = Date.now();
-	for (const [k, v] of intentos) if (v.hasta <= ahora) intentos.delete(k);
-	const k = digest(clave),
-		entrada = intentos.get(k);
+	for (const [claveGuardada, contador] of intentos) {
+		if (contador.venceEn <= ahora) {
+			intentos.delete(claveGuardada);
+		}
+	}
+
+	const claveHash = digest(clave);
+	const entrada = intentos.get(claveHash);
 	if (entrada) {
-		if (entrada.n >= limite) return false;
-		entrada.n++;
+		if (entrada.cantidad >= limite) {
+			return false;
+		}
+		entrada.cantidad++;
 		return true;
 	}
-	if (intentos.size >= 10000) return false;
-	intentos.set(k, { n: 1, hasta: ahora + ventana });
+	if (intentos.size >= 10000) {
+		return false;
+	}
+	intentos.set(claveHash, { cantidad: 1, venceEn: ahora + ventana });
 	return true;
 }
 
 let pendientes = 0;
 
+/**
+ * Busca una cuenta activa con contraseña, guarda el token de recuperación y solicita la
+ * entrega del correo.
+ */
 async function procesar(email: string) {
 	const [usuario, org] = await Promise.all([
 		usuarioRepository.findUnique({
@@ -46,7 +66,9 @@ async function procesar(email: string) {
 		}),
 	]);
 	const cuenta = usuario ?? org;
-	if ((usuario && org) || !cuenta?.passhash || cuenta.estado_acceso !== "ACTIVO") return;
+	if ((usuario && org) || !cuenta?.passhash || cuenta.estado_acceso !== "ACTIVO") {
+		return;
+	}
 	const token = randomBytes(32).toString("hex");
 	const solicitud = await solicitudRecuperacionRepository.create({
 		data: {
@@ -66,14 +88,21 @@ async function procesar(email: string) {
 	}
 }
 
+/**
+ * Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta genérica
+ * para correos no registrados.
+ */
 export async function solicitar(json: unknown) {
 	const datos = correoSchema.safeParse(json);
-	if (!datos.success) throw new BadRequestError("Ingresá un correo válido.");
-	if (!correoConfigurado())
+	if (!datos.success) {
+		throw new BadRequestError("Ingresá un correo válido.");
+	}
+	if (!correoConfigurado()) {
 		return {
 			datos: { message: "La recuperación por correo aún no está configurada. Contactá al equipo." },
 			status: 503 as const,
 		};
+	}
 	origenRecuperacion();
 	const permitido =
 		admitirIntento("correo:" + datos.data.email, 3) && admitirIntento("envios-global", 100);
@@ -90,20 +119,26 @@ export async function solicitar(json: unknown) {
 	return { datos: respuesta, status: 202 as const };
 }
 
+/**
+ * Consume un token válido y cambia la contraseña de la cuenta; invalida sus sesiones
+ * anteriores.
+ */
 export async function confirmar(json: unknown) {
 	const datos = resetSchema.safeParse(json);
-	if (!datos.success)
+	if (!datos.success) {
 		throw new BadRequestError(
 			"Revisá el enlace y usá entre 8 y 32 caracteres, con mayúscula y minúscula.",
 		);
+	}
 	if (
 		!admitirIntento("confirmaciones-global", 100) ||
 		!admitirIntento("token:" + datos.data.token, 5)
-	)
+	) {
 		return {
 			datos: { message: "Demasiados intentos. Esperá unos minutos." },
 			status: 429 as const,
 		};
+	}
 	const token = digest(datos.data.token);
 	const solicitud = await solicitudRecuperacionRepository.findUnique({ where: { token } });
 	if (
@@ -111,8 +146,9 @@ export async function confirmar(json: unknown) {
 		solicitud.usado ||
 		solicitud.fecha_expiracion <= new Date() ||
 		Boolean(solicitud.id_usuario) === Boolean(solicitud.id_organizador)
-	)
+	) {
 		throw new BadRequestError("El enlace es inválido o venció. Solicitá uno nuevo.");
+	}
 	const passhash = await hash(datos.data.password, {
 		memoryCost: 19456,
 		timeCost: 2,

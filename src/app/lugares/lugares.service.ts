@@ -19,6 +19,7 @@ export const camposLugar = {
 	recursos: { orderBy: { orden: "asc" }, select: { id: true, tipo: true, descripcion: true } },
 } as const;
 
+/** Consulta lugares con los filtros indicados. */
 export async function listar(query: Record<string, string | undefined>) {
 	const buscar = (query.buscar || "").trim();
 	const localidad = (query.localidad || "").trim();
@@ -29,8 +30,9 @@ export async function listar(query: Record<string, string | undefined>) {
 		!Number.isSafeInteger(pagina) ||
 		pagina < 1 ||
 		pagina > 10000
-	)
+	) {
 		throw new BadRequestError();
+	}
 	const where = {
 		estado: "PUBLICADO" as const,
 		...(localidad ? { localidad } : {}),
@@ -56,14 +58,19 @@ export async function listar(query: Record<string, string | undefined>) {
 	};
 }
 
+/** Busca la ficha de lugares y rechaza un recurso inexistente. */
 export async function detalle(valorId: string) {
 	const id = idValido(valorId);
-	if (!id) throw new BadRequestError();
+	if (!id) {
+		throw new BadRequestError();
+	}
 	const lugar = await ubicacionRepository.findFirst({
 		where: { id, estado: "PUBLICADO" },
 		select: camposLugar,
 	});
-	if (!lugar) throw new NotFoundError("Este lugar no está disponible.");
+	if (!lugar) {
+		throw new NotFoundError("Este lugar no está disponible.");
+	}
 	const [comentarios, valoraciones] = await Promise.all([
 		comentarioRepository.findMany({
 			where: { id_ubicacion: id, estado: "PUBLICADO" },

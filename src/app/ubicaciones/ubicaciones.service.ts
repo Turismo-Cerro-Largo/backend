@@ -1,5 +1,6 @@
 import * as ubicacionRepository from "./ubicaciones.repository.js";
 
+/** Consulta las ubicaciones públicas de la categoría y los filtros solicitados. */
 export async function listarPorCategoria(query: Record<string, string | undefined>) {
 	const categoria = query.categoria?.trim();
 

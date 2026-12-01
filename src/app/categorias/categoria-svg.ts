@@ -52,9 +52,14 @@ const opciones = {
 	ALLOW_ARIA_ATTR: false,
 };
 
+/**
+ * Conserva únicamente las formas y atributos SVG permitidos. Rechaza dibujos inválidos o
+ * demasiado grandes.
+ */
 export function limpiarSvg(valor: unknown) {
-	if (typeof valor !== "string" || !valor.trim() || Buffer.byteLength(valor) > 20000)
+	if (typeof valor !== "string" || !valor.trim() || Buffer.byteLength(valor) > 20000) {
 		throw new BadRequestError("Pegá un SVG de hasta 20 KB.");
+	}
 	const limpio = purificar.sanitize(valor, opciones);
 	const documento = new ventana.DOMParser().parseFromString(limpio, "image/svg+xml");
 	const raiz = documento.documentElement;
@@ -62,8 +67,9 @@ export function limpiarSvg(valor: unknown) {
 		documento.querySelector("parsererror") ||
 		raiz.localName !== "svg" ||
 		!raiz.querySelector("path,circle,ellipse,rect,line,polyline,polygon")
-	)
+	) {
 		throw new BadRequestError("El SVG debe contener un dibujo válido.");
+	}
 	const caja = raiz
 		.getAttribute("viewBox")
 		?.trim()
@@ -75,26 +81,35 @@ export function limpiarSvg(valor: unknown) {
 		caja.some((n) => !Number.isFinite(n) || Math.abs(n) > 1000000) ||
 		caja[2]! <= 0 ||
 		caja[3]! <= 0
-	)
+	) {
 		throw new BadRequestError("El SVG debe incluir un viewBox válido.");
+	}
 	const elementos = [raiz, ...raiz.querySelectorAll("*")];
-	if (elementos.length > 300) throw new BadRequestError("El SVG es demasiado complejo.");
+	if (elementos.length > 300) {
+		throw new BadRequestError("El SVG es demasiado complejo.");
+	}
 	for (const elemento of elementos) {
 		for (const atributo of ["fill", "stroke"]) {
 			const color = elemento.getAttribute(atributo);
-			if (color !== null)
+			if (color !== null) {
 				elemento.setAttribute(atributo, color.trim().toLowerCase() === "none" ? "none" : "#ffffff");
+			}
 		}
 	}
-	if (!raiz.hasAttribute("fill")) raiz.setAttribute("fill", "#ffffff");
+	if (!raiz.hasAttribute("fill")) {
+		raiz.setAttribute("fill", "#ffffff");
+	}
 	raiz.setAttribute("xmlns", "http://www.w3.org/2000/svg");
 	raiz.setAttribute("width", "32");
 	raiz.setAttribute("height", "32");
 	return purificar.sanitize(new ventana.XMLSerializer().serializeToString(raiz), opciones);
 }
 
+/** Construye la URL del SVG de una categoría incluyendo su versión de caché. */
 export function urlIcono(categoria: { id: number; nombre: string; icono_version: string | null }) {
-	if (!categoria.icono_version) return null;
+	if (!categoria.icono_version) {
+		return null;
+	}
 	const nombre =
 		categoria.nombre
 			.normalize("NFD")
@@ -105,6 +120,7 @@ export function urlIcono(categoria: { id: number; nombre: string; icono_version:
 	return `/api/categorias/${categoria.id}/${nombre}.svg?v=${categoria.icono_version}`;
 }
 
+/** Prepara la categoría para el frontend sin exponer el SVG pegado por el administrador. */
 export function categoriaPublica<
 	T extends { id: number; nombre: string; icono_version: string | null },
 >(categoria: T) {
@@ -112,5 +128,7 @@ export function categoriaPublica<
 	return { ...datos, icono_url: urlIcono(categoria) };
 }
 
-export const versionIcono = (svg: string) =>
-	createHash("sha256").update(svg).digest("hex").slice(0, 16);
+/** Calcula una versión del dibujo para renovar su caché cuando cambia el contenido. */
+export const versionIcono = (svg: string) => {
+	return createHash("sha256").update(svg).digest("hex").slice(0, 16);
+};

@@ -1,17 +1,26 @@
 import type { z } from "zod";
 import { UnauthorizedError } from "../../configuracion/AppError.js";
-import { datosPerfil } from "./organizador.scheme.js";
+import type { datosPerfil } from "./organizador.scheme.js";
 import { organizadorRepository as repo } from "./organizador.repository.js";
 
 export const organizadorService = {
+	/** Consulta los datos del perfil de la cuenta indicada. */
 	async perfil(id: number) {
 		const organizador = await repo.perfil(id);
-		if (!organizador) throw new UnauthorizedError();
+		if (!organizador) {
+			throw new UnauthorizedError();
+		}
 		return organizador;
 	},
+	/**
+	 * Actualiza únicamente los campos de perfil permitidos por el esquema y las reglas del
+	 * recurso.
+	 */
 	async editarPerfil(id: number, datos: z.infer<typeof datosPerfil>) {
 		const actual = await repo.estado(id);
-		if (!actual) throw new UnauthorizedError();
+		if (!actual) {
+			throw new UnauthorizedError();
+		}
 		return repo.actualizarPerfil(
 			id,
 			{

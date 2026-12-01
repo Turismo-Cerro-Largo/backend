@@ -1,4 +1,3 @@
-// src/configuracion/configuracion.ts
 import { verificarOrigen, origenesPermitidos } from "../middleware/Origen.js";
 import type { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -8,10 +7,7 @@ import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 import { AppError, CuentaBloqueadaError } from "./AppError.js";
 
-/**
- * Helper para cargar los middleware
- * @param app
- */
+/** Aplica CORS, validación de origen y cabeceras; centraliza las respuestas de error. */
 export const Configuracion = (app: Hono) => {
 	app.use("*", logger());
 
@@ -49,11 +45,13 @@ export const Configuracion = (app: Hono) => {
 					message: err.message,
 					...(err instanceof CuentaBloqueadaError ? { code: err.code } : {}),
 				},
-				err.statusCode as any,
+				err.statusCode,
 			);
 		}
 
-		if (err instanceof HTTPException) return err.getResponse();
+		if (err instanceof HTTPException) {
+			return err.getResponse();
+		}
 
 		return c.json(
 			{

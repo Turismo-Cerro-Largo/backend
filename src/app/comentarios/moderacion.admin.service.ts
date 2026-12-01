@@ -6,6 +6,7 @@ import { moderacionRepository as repo } from "./moderacion.admin.repository.js";
 const estadosConsulta = ["PENDIENTE_REVISION", "PUBLICADO", "OCULTADO"] as const;
 
 export const moderacionService = {
+	/** Consulta comentarios y valoraciones con los filtros indicados. */
 	async listar(estadoParam: string | undefined, paginaParam: string | undefined) {
 		const estado = estadoParam || "PENDIENTE_REVISION";
 		const pagina = Number(paginaParam || 1);
@@ -14,19 +15,25 @@ export const moderacionService = {
 			!Number.isSafeInteger(pagina) ||
 			pagina < 1 ||
 			pagina > 10000
-		)
+		) {
 			throw new BadRequestError();
+		}
 		const [valoraciones, total] = await Promise.all([
 			repo.listar(estado as EstadoComentario, pagina),
 			repo.contar(estado as EstadoComentario),
 		]);
 		return { valoraciones, total, pagina, porPagina: 30 };
 	},
+	/** Actualiza el estado de comentarios y valoraciones según las reglas del módulo. */
 	async cambiarEstado(idParam: string, estado: "PUBLICADO" | "OCULTADO") {
 		const id = idValido(idParam);
-		if (!id) throw new BadRequestError();
+		if (!id) {
+			throw new BadRequestError();
+		}
 		const resultado = await repo.cambiarEstado(id, estado);
-		if (!resultado.count) throw new NotFoundError();
+		if (!resultado.count) {
+			throw new NotFoundError();
+		}
 		return { id, estado };
 	},
 };

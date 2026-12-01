@@ -37,3 +37,22 @@ Las rutas se montan bajo `/api` desde [`src/app/app-router.ts`](src/app/app-rout
 | `/api/lugares`, `/api/localidades`, `/api/eventos` y `/api/transporte` | Consultas públicas del catálogo y del transporte. |
 
 El esquema está en [`prisma/schema.prisma`](prisma/schema.prisma). Para detalles de trabajo, consultá [`AGENTS.md`](AGENTS.md).
+
+## Leer el código y consultar la API
+
+La [guía para empezar](docs/leer-el-backend.md) explica las carpetas, las capas y el recorrido de una petición con un ejemplo. Las funciones con nombre y los métodos de servicios y repositorios tienen comentarios breves de responsabilidad que se pueden consultar desde el editor.
+
+Para abrir Swagger, ingresá como administrador en la web y elegí **Documentación de la API** en el menú del dashboard. Se abre `/api/docs` mediante el mismo dominio del frontend. Tanto Swagger como `/api/openapi.json` exigen sesión administradora en todos los entornos. Sin sesión, la interfaz redirige al login.
+
+El contrato OpenAPI 3.1 se genera a partir de los controllers y reutiliza los esquemas Zod de los formularios. Las reglas que dependen de otros campos, de permisos o de la base se siguen comprobando en los servicios. Swagger permite probar consultas GET; las escrituras mantienen los formularios del sitio y sus controles de seguridad.
+
+```sh
+pnpm exec tsc --noEmit
+pnpm test
+pnpm format:check
+pnpm lint
+```
+
+`pnpm format` aplica formato al código fuente. `format:check` y `lint` lo revisan sin modificarlo.
+
+`pnpm check` reúne tipos, lint y formato sin modificar archivos. Las pruebas se ejecutan con un worker para reducir el consumo de memoria.

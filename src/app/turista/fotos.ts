@@ -3,10 +3,22 @@ import path from "node:path";
 import { NotFoundError } from "../../configuracion/AppError.js";
 import { directorioFotoPerfil } from "../../services/archivos.service.js";
 
-const nombreValido = (nombre: string) => /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nombre);
+/**
+ * Comprueba el formato permitido para una foto antes de usar su nombre en una ruta de
+ * archivo.
+ */
+const nombreValido = (nombre: string) => {
+	return /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nombre);
+};
 
+/**
+ * Valida el nombre y lee la foto de perfil disponible; rechaza una referencia ausente o
+ * inválida.
+ */
 export async function leerFoto(nombre: string | null) {
-	if (!nombre || !nombreValido(nombre)) throw new NotFoundError();
+	if (!nombre || !nombreValido(nombre)) {
+		throw new NotFoundError();
+	}
 	try {
 		const bytes = await readFile(path.join(directorioFotoPerfil(), nombre));
 		return {

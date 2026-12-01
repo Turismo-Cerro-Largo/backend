@@ -19,19 +19,22 @@ import {
 import { emitirCodigoRegistro } from "./verificacion.service.js";
 import { correoConfigurado } from "./correo.js";
 
+/**
+ * Valida las credenciales y el estado de la cuenta. El controller crea la cookie solo si
+ * el resultado es exitoso.
+ */
 export async function iniciarSesion(body: unknown) {
-	// Verificar el formulario
 	const datos = auth_usuario_login_scheem.safeParse(body);
-	if (datos.success && !admitirIntento("login:" + datos.data.email.toLowerCase(), 20))
+	if (datos.success && !admitirIntento("login:" + datos.data.email.toLowerCase(), 20)) {
 		return {
 			datos: { message: "Demasiados intentos. Esperá unos minutos." },
 			status: 429 as const,
 		};
+	}
 	if (!datos.success) {
 		throw new BadRequestError();
 	}
 
-	// Buscar usuario
 	const usuario = await usuarioRepository.findUnique({
 		where: { email: datos.data.email },
 		select: {
@@ -43,7 +46,6 @@ export async function iniciarSesion(body: unknown) {
 		},
 	});
 
-	// Buscar organizador
 	const organizador = await organizadorRepository.findUnique({
 		where: { email: datos.data.email },
 		select: {
@@ -60,13 +62,14 @@ export async function iniciarSesion(body: unknown) {
 		throw new BadRequestError();
 	}
 
-	// Verificar la password
-	const check = await verify(cuenta.passhash, datos.data.password);
+	const passwordCorrecta = await verify(cuenta.passhash, datos.data.password);
 
-	if (!check) {
+	if (!passwordCorrecta) {
 		throw new BadRequestError();
 	}
-	if (cuenta.estado_acceso === "BLOQUEADO") throw new CuentaBloqueadaError();
+	if (cuenta.estado_acceso === "BLOQUEADO") {
+		throw new CuentaBloqueadaError();
+	}
 	if (!cuenta.email_verificado) {
 		return {
 			datos: {
@@ -78,7 +81,6 @@ export async function iniciarSesion(body: unknown) {
 
 	const tipo = usuario ? "usuario" : "organizador";
 
-	// Cookie para guardar la sesion
 	const rol = usuario?.rol ?? "ORGANIZADOR";
 
 	return {
@@ -88,8 +90,8 @@ export async function iniciarSesion(body: unknown) {
 	};
 }
 
+/** Crea una cuenta pendiente de verificar y solicita el primer correo. No crea una sesión. */
 export async function registrarTurista(body: unknown) {
-	// Verificar el formulario
 	const datos = auth_usuario_register_scheem.safeParse(body);
 	if (!datos.success) {
 		throw new BadRequestError();
@@ -115,20 +117,18 @@ export async function registrarTurista(body: unknown) {
 		};
 	}
 
-	if (await correoEnUso(datos.data.email))
+	if (await correoEnUso(datos.data.email)) {
 		throw new ConflictError("Ese correo ya está registrado.");
+	}
 
-	// Separar la password y fecha
 	const { password, fecha_nacimiento, ...datosUsuario } = datos.data;
 
-	// Crear el hash de la password
 	const passhash = await hash(password, {
 		memoryCost: 19456,
 		timeCost: 2,
 		parallelism: 1,
 	});
 
-	// Crear el usuario
 	const usuario = await usuarioRepository.create({
 		data: {
 			email_verificado: false,
@@ -158,13 +158,19 @@ export async function registrarTurista(body: unknown) {
 	};
 }
 
+/**
+ * Crea la solicitud de organizador y vincula sus documentos privados; limpia las cargas
+ * si la operación falla.
+ */
 export async function registrarOrganizador(body: unknown, frente: string, dorso: string) {
-	let organizador;
+	let organizador: { email: string };
 
 	try {
 		const datos = auth_organizador_register_scheem.safeParse(body);
 
-		if (!datos.success) throw new BadRequestError();
+		if (!datos.success) {
+			throw new BadRequestError();
+		}
 		if (!correoConfigurado()) {
 			return {
 				datos: {
@@ -186,8 +192,9 @@ export async function registrarOrganizador(body: unknown, frente: string, dorso:
 			};
 		}
 
-		if (await correoEnUso(datos.data.email))
+		if (await correoEnUso(datos.data.email)) {
 			throw new ConflictError("Ese correo ya está registrado.");
+		}
 
 		organizador = await organizadorRepository.create({
 			data: {
@@ -222,8 +229,9 @@ export async function registrarOrganizador(body: unknown, frente: string, dorso:
 			),
 		);
 
-		if ((e as { code?: string }).code === "P2002")
+		if ((e as { code?: string }).code === "P2002") {
 			throw new ConflictError("Ese correo o RUT ya está registrado.");
+		}
 
 		throw e;
 	}
@@ -248,6 +256,10 @@ export async function registrarOrganizador(body: unknown, frente: string, dorso:
 	};
 }
 
+/**
+ * Vincula la identidad de Google con una cuenta habilitada y devuelve los datos para
+ * crear su sesión.
+ */
 export async function iniciarConGoogle(
 	google:
 		| {
@@ -270,12 +282,17 @@ export async function iniciarConGoogle(
 		throw new BadRequestError();
 	}
 
-	if (usuario?.estado_acceso === "BLOQUEADO") throw new CuentaBloqueadaError();
-	if (usuario?.estado_acceso === "ELIMINADO") throw new UnauthorizedError();
+	if (usuario?.estado_acceso === "BLOQUEADO") {
+		throw new CuentaBloqueadaError();
+	}
+	if (usuario?.estado_acceso === "ELIMINADO") {
+		throw new UnauthorizedError();
+	}
 
 	if (!usuario) {
-		if (await organizadorRepository.findUnique({ where: { email: google.email } }))
+		if (await organizadorRepository.findUnique({ where: { email: google.email } })) {
 			throw new ConflictError("Ese correo pertenece a un organizador.");
+		}
 		usuario = await usuarioRepository.create({
 			data: {
 				nombres: google.given_name ?? google.name ?? "",
@@ -295,6 +312,10 @@ export async function iniciarConGoogle(
 	return { tipo: "usuario", id: usuario.id, rol: usuario.rol };
 }
 
+/**
+ * Devuelve el perfil mínimo de la cuenta para que el frontend muestre el rol y el menú
+ * correctos.
+ */
 export async function consultarSesion({ tipo, id }: { tipo: string; id: string }) {
 	if (tipo === "organizador") {
 		const organizador = await organizadorRepository.findUnique({

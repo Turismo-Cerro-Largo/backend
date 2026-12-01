@@ -7,7 +7,7 @@ Esta guía describe la rama `loca`. La API usa Node.js, Hono, TypeScript ESM, Zo
 - Instalá con `pnpm install` y copiá `.env.example` a `.env`. `DATABASE_URL` y `DATABASE_*` deben apuntar a la misma base MySQL o MariaDB.
 - `pnpm dev` inicia `src/index.ts` en el puerto 4000. `pnpm build` compila y `pnpm start` ejecuta el resultado.
 - `pnpm orm:generate --config prisma7.config.ts` genera el cliente. `pnpm orm:deploy --config prisma7.config.ts` aplica las migraciones pendientes.
-- `pnpm test` ejecuta Vitest. Para revisar tipos sin compilar, usá `pnpm exec tsc --noEmit`. `pnpm check` y los scripts `format:*` escriben en los archivos. `orm:pereza` reinicia la base y borra sus datos.
+- `pnpm test` ejecuta Vitest. Para revisar tipos sin compilar, usá `pnpm exec tsc --noEmit`. `pnpm check` revisa tipos, lint y formato sin escribir. Los scripts `format`, `format:app`, `format:middleware` y `format:conf` aplican formato. `orm:pereza` reinicia la base y borra sus datos.
 
 ## Capas del backend
 
@@ -50,3 +50,9 @@ Al cambiar un endpoint, revisá sus consumidores en el frontend y mantené las U
 
 - `cloud` usa Cloudflare Workers, Wrangler, D1 con binding `DB` y Supabase Storage. Revisá allí `wrangler.jsonc`, `migrations/`, `.dev.vars.example` y los scripts de `package.json`. `pnpm db:remote`, `pnpm seed:full:remote` y `pnpm deploy` operan sobre recursos remotos. Los cambios de `loca` deben revisarse y adaptarse al runtime y al esquema de esa rama.
 - Las skills de Prisma están registradas en `skills-lock.json`. Usá la skill del área que corresponda y actualizá el lock con la CLI de skills.
+
+## Guía de calidad para cambios del backend
+
+Usá las skills instaladas `senior-backend` y `clean-code`, junto con `docs/guia-clean-code.md`. La guía adapta responsabilidad única, dependencias hacia las reglas de negocio y refactorización con pruebas a los recursos y capas existentes. Aplicá mejoras pequeñas verificables, conservando rutas, AppError, permisos y las diferencias de entorno entre `loca` y `cloud-2`. No conviertas la carga de una skill en una reescritura global ni ejecutes sus scripts sin revisar su contenido y alcance.
+
+La guía para principiantes está en `docs/leer-el-backend.md`. Conservá nombres expresivos, bloques con llaves y comentarios JSDoc de responsabilidad en funciones con nombre; evitá compactar varios pasos en una sola línea. Las rutas usan `describeRoute` de `hono-openapi`; documentá propósito, permisos y cuerpo con el esquema Zod existente. Swagger (`/api/docs`) y OpenAPI (`/api/openapi.json`) requieren administrador en todos los entornos. El dashboard abre Swagger por el proxy del frontend para conservar la cookie. Las pruebas de documentación comprueban cobertura de rutas y acceso sin consultar una base real.

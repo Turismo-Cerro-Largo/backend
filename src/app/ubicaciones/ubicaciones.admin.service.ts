@@ -3,15 +3,17 @@ import * as categoriaRepository from "../categorias/categorias.datos.repository.
 import * as transacciones from "./ubicaciones.admin.repository.js";
 import { BadRequestError, NotFoundError, ConflictError } from "../../configuracion/AppError.js";
 import { datosSchema_ubicaciones, estadoUbicacionSchema } from "./ubicaciones.admin.scheme.js";
+import type { Ubicacion } from "../../configuracion/generated/prisma/client.js";
 
-const idNumero = (v: string) => {
-	const n = Number(v);
+/** Convierte el identificador del formulario y rechaza los valores inválidos. */
+const idNumero = (valor: string) => {
+	const numero = Number(valor);
 
-	if (!Number.isSafeInteger(n) || n < 1) {
+	if (!Number.isSafeInteger(numero) || numero < 1) {
 		throw new BadRequestError();
 	}
 
-	return n;
+	return numero;
 };
 
 const select = {
@@ -47,15 +49,23 @@ const select = {
 	},
 } as const;
 
-const normalize = (x: any) => ({
-	...x,
-	latitud: Number(x.latitud),
-	longitud: Number(x.longitud),
-});
+/** Convierte las coordenadas decimales de Prisma a números para la respuesta HTTP. */
+function serializarUbicacion<Lugar extends Pick<Ubicacion, "latitud" | "longitud">>(
+	ubicacion: Lugar,
+) {
+	return {
+		...ubicacion,
+		latitud: Number(ubicacion.latitud),
+		longitud: Number(ubicacion.longitud),
+	};
+}
 
+/** Construye las referencias de las cargas validadas para asociarlas luego con una ubicación. */
 export async function mapearCarga(archivos: string[]) {
 	const nombres = archivos;
-	if (!nombres.length) throw new BadRequestError("Seleccioná al menos un archivo.");
+	if (!nombres.length) {
+		throw new BadRequestError("Seleccioná al menos un archivo.");
+	}
 	const recursos = nombres.map((nombre) => ({
 		uri: "/api/archivos/publicos/" + nombre,
 		tipo: /\.(mp4|webm)$/i.test(nombre) ? ("VIDEO" as const) : ("IMAGEN" as const),
@@ -63,6 +73,7 @@ export async function mapearCarga(archivos: string[]) {
 	return { recursos, ...(recursos.length === 1 ? recursos[0] : {}) };
 }
 
+/** Consulta ubicaciones con los filtros indicados. */
 export async function listar(query: Record<string, string | undefined>) {
 	const offset = Number(query.offset ?? "0");
 	const limit = Number(query.limit ?? "12");
@@ -136,25 +147,27 @@ export async function listar(query: Record<string, string | undefined>) {
 	return {
 		total,
 		publicadas,
-		ubicaciones: ubicaciones.map(normalize),
+		ubicaciones: ubicaciones.map(serializarUbicacion),
 	};
 }
 
+/** Busca la ficha de ubicaciones y rechaza un recurso inexistente. */
 export async function detalle(valorId: string) {
-	const u = await ubicacionRepository.findUnique({
+	const ubicacion = await ubicacionRepository.findUnique({
 		where: {
 			id: idNumero(valorId),
 		},
 		select,
 	});
 
-	if (!u) {
+	if (!ubicacion) {
 		throw new NotFoundError();
 	}
 
-	return normalize(u);
+	return serializarUbicacion(ubicacion);
 }
 
+/** Rechaza una categoría que no existe antes de asociarla a una ubicación. */
 async function comprobarCategoria(id: number) {
 	const categoria = await categoriaRepository.findUnique({
 		where: { id },
@@ -166,6 +179,7 @@ async function comprobarCategoria(id: number) {
 	}
 }
 
+/** Prepara los recursos de la ubicación conservando su tipo y orden de presentación. */
 function recursoData(
 	recursos: {
 		uri: string;
@@ -179,6 +193,7 @@ function recursoData(
 	}));
 }
 
+/** Valida y guarda ubicaciones aplicando las reglas del módulo. */
 export async function crear(json: unknown) {
 	const result = datosSchema_ubicaciones.safeParse(json);
 
@@ -213,6 +228,7 @@ export async function crear(json: unknown) {
 	};
 }
 
+/** Valida y actualiza ubicaciones sin omitir las comprobaciones del módulo. */
 export async function editar(valorId: string, json: unknown) {
 	const id = idNumero(valorId);
 
@@ -246,6 +262,7 @@ export async function editar(valorId: string, json: unknown) {
 	return { datos: { ok: true }, status: 200 as const };
 }
 
+/** Actualiza el estado de ubicaciones según las reglas del módulo. */
 export async function cambiarEstado(valorId: string, json: unknown) {
 	const id = idNumero(valorId);
 
@@ -264,7 +281,7 @@ export async function cambiarEstado(valorId: string, json: unknown) {
 		throw new NotFoundError();
 	}
 
-	const u = await ubicacionRepository.update({
+	const ubicacion = await ubicacionRepository.update({
 		where: { id },
 		data: parsed.data,
 		select: {
@@ -273,13 +290,14 @@ export async function cambiarEstado(valorId: string, json: unknown) {
 		},
 	});
 
-	return u;
+	return ubicacion;
 }
 
+/** Comprueba las reglas de eliminación de ubicaciones antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const id = idNumero(valorId);
 
-	const u = await ubicacionRepository.findUnique({
+	const ubicacion = await ubicacionRepository.findUnique({
 		where: { id },
 		select: {
 			_count: {
@@ -291,11 +309,11 @@ export async function eliminar(valorId: string) {
 		},
 	});
 
-	if (!u) {
+	if (!ubicacion) {
 		throw new NotFoundError();
 	}
 
-	if (u._count.comentarios || u._count.favoritos) {
+	if (ubicacion._count.comentarios || ubicacion._count.favoritos) {
 		throw new ConflictError();
 	}
 

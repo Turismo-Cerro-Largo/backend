@@ -3,8 +3,12 @@ import { env } from "../configuracion/env.js";
 
 type Accion = "login" | "register" | "register-organizador" | "recuperar-contrasena";
 
-export const verificarTurnstile = (accion: Accion, formato: "form" | "json" = "form") =>
-	createMiddleware(async (c, next) => {
+/**
+ * Valida el token con Cloudflare y comprueba su acción y hostname antes de procesar la
+ * operación.
+ */
+export const verificarTurnstile = (accion: Accion, formato: "form" | "json" = "form") => {
+	return createMiddleware(async (c, next) => {
 		const rechazar = () =>
 			c.json(
 				{
@@ -27,8 +31,12 @@ export const verificarTurnstile = (accion: Accion, formato: "form" | "json" = "f
 			() => null,
 		);
 		const token = body?.turnstileToken;
-		if (typeof token !== "string" || !token.trim() || token.length > 2048) return rechazar();
-		if (!env.TURNSTILE_SECRET_KEY) return noDisponible();
+		if (typeof token !== "string" || !token.trim() || token.length > 2048) {
+			return rechazar();
+		}
+		if (!env.TURNSTILE_SECRET_KEY) {
+			return noDisponible();
+		}
 
 		try {
 			const respuesta = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -36,22 +44,31 @@ export const verificarTurnstile = (accion: Accion, formato: "form" | "json" = "f
 				body: new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token }),
 				signal: AbortSignal.timeout(5000),
 			});
-			if (!respuesta.ok) return noDisponible();
+			if (!respuesta.ok) {
+				return noDisponible();
+			}
 
 			const resultado = await respuesta.json();
-			if (typeof resultado?.success !== "boolean") return noDisponible();
+			if (typeof resultado?.success !== "boolean") {
+				return noDisponible();
+			}
 			if (
 				resultado["error-codes"]?.some((codigo: string) =>
 					["internal-error", "missing-input-secret", "invalid-input-secret"].includes(codigo),
 				)
-			)
+			) {
 				return noDisponible();
-			if (!resultado.success || resultado.action !== accion) return rechazar();
-			if (env.TURNSTILE_HOSTNAME && resultado.hostname !== env.TURNSTILE_HOSTNAME)
+			}
+			if (!resultado.success || resultado.action !== accion) {
 				return rechazar();
+			}
+			if (env.TURNSTILE_HOSTNAME && resultado.hostname !== env.TURNSTILE_HOSTNAME) {
+				return rechazar();
+			}
 		} catch {
 			return noDisponible();
 		}
 
 		await next();
 	});
+};

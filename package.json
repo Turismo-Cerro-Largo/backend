@@ -11,23 +11,30 @@
     "orm:deploy": "prisma migrate deploy",
     "studio": "prisma studio",
     "test": "vitest run",
-    "check": "biome format --write ./src/app && biome check --write ./src/app",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check",
     "format:middleware": "biome format --write ./src/middleware",
     "format:app": "biome format --write ./src/app",
-    "format:conf": "biome format --write ./src/configuracion"
+    "format:conf": "biome format --write ./src/configuracion",
+    "format": "biome format --write ./src",
+    "format:check": "biome format ./src",
+    "lint": "biome lint ./src",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/oauth-providers": "^0.9.1",
+    "@hono/swagger-ui": "0.6.2",
     "@node-rs/argon2": "^2.2.1",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dompurify": "^3.4.18",
     "dotenv": "^17.4.2",
     "hono": "^4.13.19",
+    "hono-openapi": "1.6.0",
     "jsdom": "^31.0.1",
     "nodemailer": "^10.6.1",
-    "zod": "^4.5.4"
+    "zod": "^4.5.4",
+    "zod-to-json-schema": "3.25.2"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
