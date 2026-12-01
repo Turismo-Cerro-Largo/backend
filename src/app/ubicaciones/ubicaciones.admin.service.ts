@@ -5,7 +5,7 @@ import { BadRequestError, NotFoundError, ConflictError } from "../../configuraci
 import { datosSchema_ubicaciones, estadoUbicacionSchema } from "./ubicaciones.admin.scheme.js";
 import type { Ubicacion } from "../../configuracion/generated/prisma/client.js";
 
-/** Convierte el identificador del formulario y rechaza los valores inválidos. */
+/** Convierte el identificador del formulario y rechaza los valores invalidos. */
 const idNumero = (valor: string) => {
 	const numero = Number(valor);
 
@@ -49,7 +49,7 @@ const select = {
 	},
 } as const;
 
-/** Convierte las coordenadas decimales de Prisma a números para la respuesta HTTP. */
+/** Convierte las coordenadas decimales de Prisma a numeros para la respuesta HTTP. */
 function serializarUbicacion<Lugar extends Pick<Ubicacion, "latitud" | "longitud">>(
 	ubicacion: Lugar,
 ) {
@@ -60,7 +60,7 @@ function serializarUbicacion<Lugar extends Pick<Ubicacion, "latitud" | "longitud
 	};
 }
 
-/** Construye las referencias de las cargas validadas para asociarlas luego con una ubicación. */
+/** Construye las referencias de las cargas validadas para asociarlas luego con una ubicacion. */
 export async function mapearCarga(archivos: string[]) {
 	const nombres = archivos;
 	if (!nombres.length) {
@@ -167,7 +167,7 @@ export async function detalle(valorId: string) {
 	return serializarUbicacion(ubicacion);
 }
 
-/** Rechaza una categoría que no existe antes de asociarla a una ubicación. */
+/** Rechaza una categoria que no existe antes de asociarla a una ubicacion. */
 async function comprobarCategoria(id: number) {
 	const categoria = await categoriaRepository.findUnique({
 		where: { id },
@@ -179,7 +179,7 @@ async function comprobarCategoria(id: number) {
 	}
 }
 
-/** Prepara los recursos de la ubicación conservando su tipo y orden de presentación. */
+/** Prepara los recursos de la ubicacion conservando su tipo y orden de presentacion. */
 function recursoData(
 	recursos: {
 		uri: string;
@@ -193,7 +193,7 @@ function recursoData(
 	}));
 }
 
-/** Valida y guarda ubicaciones aplicando las reglas del módulo. */
+/** Valida y guarda ubicaciones aplicando las reglas del modulo. */
 export async function crear(json: unknown) {
 	const result = datosSchema_ubicaciones.safeParse(json);
 
@@ -228,7 +228,7 @@ export async function crear(json: unknown) {
 	};
 }
 
-/** Valida y actualiza ubicaciones sin omitir las comprobaciones del módulo. */
+/** Valida y actualiza ubicaciones sin omitir las comprobaciones del modulo. */
 export async function editar(valorId: string, json: unknown) {
 	const id = idNumero(valorId);
 
@@ -262,7 +262,7 @@ export async function editar(valorId: string, json: unknown) {
 	return { datos: { ok: true }, status: 200 as const };
 }
 
-/** Actualiza el estado de ubicaciones según las reglas del módulo. */
+/** Actualiza el estado de ubicaciones segun las reglas del modulo. */
 export async function cambiarEstado(valorId: string, json: unknown) {
 	const id = idNumero(valorId);
 
@@ -293,7 +293,7 @@ export async function cambiarEstado(valorId: string, json: unknown) {
 	return ubicacion;
 }
 
-/** Comprueba las reglas de eliminación de ubicaciones antes de borrar sus datos. */
+/** Comprueba las reglas de eliminacion de ubicaciones antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const id = idNumero(valorId);
 

@@ -15,7 +15,7 @@ export function count<T extends Prisma.HorarioOmnibusCountArgs>(
 	return prisma.horarioOmnibus.count(args);
 }
 
-/** Busca un registro por una clave única de transporte mediante Prisma. */
+/** Busca un registro por una clave unica de transporte mediante Prisma. */
 export function findUnique<T extends Prisma.HorarioOmnibusFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.HorarioOmnibusFindUniqueArgs>,
 ) {

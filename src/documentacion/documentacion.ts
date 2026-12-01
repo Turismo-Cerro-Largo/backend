@@ -5,7 +5,7 @@ import { origenRecuperacion } from "../app/auth/correo.js";
 import { UnauthorizedError } from "../configuracion/AppError.js";
 import { leerSesion, RequerirAdministrador } from "../middleware/Session.js";
 
-/** Registra Swagger y el contrato OpenAPI sin modificar los endpoints de la aplicación. */
+/** Registra Swagger y el contrato OpenAPI sin modificar los endpoints de la aplicacion. */
 export function registrarDocumentacion(app: Hono) {
 	app.use("/api/docs", async (contexto, siguiente) => {
 		contexto.header("Cache-Control", "private, no-store");

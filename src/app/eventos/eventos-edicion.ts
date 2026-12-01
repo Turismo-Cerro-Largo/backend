@@ -1,6 +1,6 @@
 import { ForbiddenError } from "../../configuracion/AppError.js";
 
-/** Decide la acción de guardado; un evento publicado siempre vuelve a revisión al editarse. */
+/** Decide la accion de guardado; un evento publicado siempre vuelve a revision al editarse. */
 export function accionAlEditar(estado: string, accion: "borrador" | "revision") {
 	if (!["BORRADOR", "RECHAZADO", "PUBLICADO"].includes(estado)) {
 		throw new ForbiddenError("Solo podés editar borradores, eventos rechazados o publicados.");
@@ -8,7 +8,7 @@ export function accionAlEditar(estado: string, accion: "borrador" | "revision") 
 	return estado === "PUBLICADO" ? "revision" : accion;
 }
 
-/** Traduce los campos inválidos de Zod a un mensaje legible para el organizador. */
+/** Traduce los campos invalidos de Zod a un mensaje legible para el organizador. */
 export function mensajeFormulario(issues: readonly { path: PropertyKey[] }[]) {
 	const campos: Record<string, string> = {
 		titulo: "nombre del evento",

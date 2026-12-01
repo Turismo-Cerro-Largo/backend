@@ -19,7 +19,7 @@ export async function publico(archivo: string, sesion: ObtenerSesion) {
 	return `/api/recursos/${recurso.id}`;
 }
 
-/** Busca un archivo del catálogo inicial y aplica las reglas de visibilidad del recurso. */
+/** Busca un archivo del catalogo inicial y aplica las reglas de visibilidad del recurso. */
 export async function seed(archivo: string, sesion: ObtenerSesion) {
 	if (!/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|gif|mp4|webm)$/.test(archivo)) {
 		throw new NotFoundError();
@@ -32,7 +32,7 @@ export async function seed(archivo: string, sesion: ObtenerSesion) {
 	return `/api/recursos/${recurso.id}`;
 }
 
-/** Entrega un documento únicamente al administrador o al organizador propietario. */
+/** Entrega un documento unicamente al administrador o al organizador propietario. */
 export async function privado(archivo: string, sesion: { id: string; rol: string }) {
 	if (archivo !== path.basename(archivo)) {
 		throw new BadRequestError();

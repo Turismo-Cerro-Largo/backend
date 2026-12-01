@@ -7,11 +7,11 @@ import * as repository from "./sesiones.repository.js";
 
 export const DURACION_SESION = 7 * 24 * 60 * 60;
 const FORMATO_ID_SESION = /^[A-Za-z0-9_-]{43}$/;
-/** Calcula el hash del ID de sesión; el ID original nunca se guarda en la base. */
+/** Calcula el hash del ID de sesion; el ID original nunca se guarda en la base. */
 const calcularHashId = (id: string) => {
 	return createHash("sha256").update(id).digest("hex");
 };
-/** Vincula la sesión con la contraseña y su versión para invalidarla cuando cambian. */
+/** Vincula la sesion con la contrasena y su version para invalidarla cuando cambian. */
 const firmaCredenciales = (hash: string | null, version: number) => {
 	return createHmac("sha256", env.COOKIE_SECRET)
 		.update((hash || "google-only") + (version ? ":" + version : ""))
@@ -49,7 +49,7 @@ async function cuentaActual(tipo: string, id: number) {
 	return null;
 }
 
-/** Genera un ID aleatorio, guarda solo su hash y sustituye la sesión anterior cuando existe. */
+/** Genera un ID aleatorio, guarda solo su hash y sustituye la sesion anterior cuando existe. */
 export async function crear(cuenta: { tipo: string; id: number }, anterior?: string) {
 	const cuentaActualizada = await cuentaActual(cuenta.tipo, cuenta.id);
 	if (cuentaActualizada?.estado_acceso === "BLOQUEADO") {
@@ -85,7 +85,7 @@ export async function crear(cuenta: { tipo: string; id: number }, anterior?: str
 }
 
 /**
- * Comprueba vigencia, revocación, estado de la cuenta y credenciales antes de devolver
+ * Comprueba vigencia, revocacion, estado de la cuenta y credenciales antes de devolver
  * su identidad.
  */
 export async function leer(id?: string) {
@@ -126,7 +126,7 @@ export async function leer(id?: string) {
 	return { tipo, id: String(idCuenta), rol: cuenta.rol };
 }
 
-/** Marca la sesión como revocada. Un ID ausente o inválido no produce una consulta. */
+/** Marca la sesion como revocada. Un ID ausente o invalido no produce una consulta. */
 export async function revocar(id?: string) {
 	if (id && FORMATO_ID_SESION.test(id)) {
 		await repository.revocar(calcularHashId(id), new Date());

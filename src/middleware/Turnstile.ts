@@ -4,8 +4,8 @@ import { env } from "../configuracion/env.js";
 type Accion = "login" | "register" | "register-organizador" | "recuperar-contrasena";
 
 /**
- * Valida el token con Cloudflare y comprueba su acción y hostname antes de procesar la
- * operación.
+ * Valida el token con Cloudflare y comprueba su accion y hostname antes de procesar la
+ * operacion.
  */
 export const verificarTurnstile = (accion: Accion, formato: "form" | "json" = "form") => {
 	return createMiddleware(async (c, next) => {

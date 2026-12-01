@@ -13,7 +13,7 @@ const nombreValido = (nombre: string) => {
 
 /**
  * Valida el nombre y lee la foto de perfil disponible; rechaza una referencia ausente o
- * inválida.
+ * invalida.
  */
 export async function leerFoto(nombre: string | null) {
 	if (!nombre || !nombreValido(nombre)) {

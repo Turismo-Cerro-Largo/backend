@@ -23,7 +23,7 @@ export { admitirIntento };
 
 let pendientes = 0;
 
-/** Busca una cuenta activa con contraseña, guarda el token de recuperación y solicita la entrega del correo. */
+/** Busca una cuenta activa con contrasena, guarda el token de recuperacion y solicita la entrega del correo. */
 async function procesar(email: string) {
 	const [usuario, org] = await Promise.all([
 		usuarioRepository.findUnique({
@@ -58,7 +58,7 @@ async function procesar(email: string) {
 	}
 }
 
-/** Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta genérica para correos no registrados. */
+/** Crea un token de un solo uso y solicita su entrega, manteniendo una respuesta generica para correos no registrados. */
 export async function solicitar(json: unknown) {
 	const datos = correoSchema.safeParse(json);
 	if (!datos.success) {
@@ -87,7 +87,7 @@ export async function solicitar(json: unknown) {
 	return { datos: respuesta, status: 202 as const };
 }
 
-/** Consume un token válido y cambia la contraseña de la cuenta; invalida sus sesiones anteriores. */
+/** Consume un token valido y cambia la contrasena de la cuenta; invalida sus sesiones anteriores. */
 export async function confirmar(json: unknown) {
 	const datos = resetSchema.safeParse(json);
 	if (!datos.success) {

@@ -18,7 +18,7 @@ function respuestaPerfil(perfil: Awaited<ReturnType<typeof repo.perfil>>) {
 	};
 }
 
-/** Detiene la operación si el lugar no está disponible en el catálogo público. */
+/** Detiene la operacion si el lugar no esta disponible en el catalogo publico. */
 async function exigirLugarPublicado(id: number) {
 	if (!(await repo.lugarPublicado(id))) {
 		throw new NotFoundError("Este lugar no está disponible.");
@@ -31,7 +31,7 @@ export const turistaService = {
 		return respuestaPerfil(await repo.perfil(id));
 	},
 	/**
-	 * Actualiza únicamente los campos de perfil permitidos por el esquema y las reglas del
+	 * Actualiza unicamente los campos de perfil permitidos por el esquema y las reglas del
 	 * recurso.
 	 */
 	async editarPerfil(id: number, datos: DatosPerfil) {
@@ -82,7 +82,7 @@ export const turistaService = {
 			})),
 		};
 	},
-	/** Asocia un lugar publicado con la cuenta; repetir la operación no crea duplicados. */
+	/** Asocia un lugar publicado con la cuenta; repetir la operacion no crea duplicados. */
 	async guardarFavorito(idUsuario: number, idUbicacion: number) {
 		await exigirLugarPublicado(idUbicacion);
 		try {
@@ -94,7 +94,7 @@ export const turistaService = {
 		}
 		return { guardado: true };
 	},
-	/** Quita la asociación entre una cuenta y un lugar favorito. */
+	/** Quita la asociacion entre una cuenta y un lugar favorito. */
 	async borrarFavorito(idUsuario: number, idUbicacion: number) {
 		await repo.borrarFavorito(idUsuario, idUbicacion);
 		return { guardado: false };
@@ -109,7 +109,7 @@ export const turistaService = {
 			})),
 		};
 	},
-	/** Elimina una valoración propia únicamente cuando su estado permite hacerlo. */
+	/** Elimina una valoracion propia unicamente cuando su estado permite hacerlo. */
 	async borrarValoracion(idUsuario: number, idValoracion: number) {
 		const resultado = await repo.borrarValoracionPendiente(idUsuario, idValoracion);
 		if (!resultado.count) {
@@ -119,13 +119,13 @@ export const turistaService = {
 		}
 		return { eliminado: true };
 	},
-	/** Consulta si la cuenta ya guardó o valoró un lugar publicado. */
+	/** Consulta si la cuenta ya guardo o valoro un lugar publicado. */
 	async estadoLugar(idUsuario: number, idUbicacion: number) {
 		await exigirLugarPublicado(idUbicacion);
 		return repo.estadoLugar(idUsuario, idUbicacion);
 	},
 	/**
-	 * Guarda una valoración pública y censura las palabras configuradas antes de persistir
+	 * Guarda una valoracion publica y censura las palabras configuradas antes de persistir
 	 * el comentario.
 	 */
 	async crearValoracion(idUsuario: number, idUbicacion: number, datos: DatosValoracion) {

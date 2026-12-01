@@ -24,7 +24,7 @@ const detalle = (contexto: Context) => {
 		return contexto.json(datos);
 	});
 };
-/** Actualiza el estado de organizadores según las reglas del módulo. */
+/** Actualiza el estado de organizadores segun las reglas del modulo. */
 const cambiarEstado = async (contexto: Context) => {
 	const datos = organizador_estado_scheme.safeParse(
 		await contexto.req.json().catch(() => {

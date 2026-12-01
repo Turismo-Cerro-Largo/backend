@@ -15,7 +15,7 @@ import { categoriaPublica } from "../categorias/categoria-svg.js";
 import type { EstadoEvento } from "../../configuracion/generated/prisma/enums.js";
 import type { z } from "zod";
 
-/** Prepara los campos que comparten la creación y la edición del formulario público. */
+/** Prepara los campos que comparten la creacion y la edicion del formulario publico. */
 function prepararCamposEvento(datos: z.infer<typeof eventos_formulario_scheme>) {
 	const esGratuito = datos.es_gratuito === "true";
 	const precioPendiente = datos.precio_a_confirmar === "true";
@@ -38,7 +38,7 @@ function prepararCamposEvento(datos: z.infer<typeof eventos_formulario_scheme>) 
 	};
 }
 
-/** Interpreta una fecha de filtro como el inicio o el final de ese día en Uruguay. */
+/** Interpreta una fecha de filtro como el inicio o el final de ese dia en Uruguay. */
 export function fechaFiltro(valor: string | undefined, fin = false) {
 	if (!valor) {
 		return undefined;
@@ -50,10 +50,10 @@ export function fechaFiltro(valor: string | undefined, fin = false) {
 	if (!Number.isFinite(dia.getTime()) || dia.toISOString().slice(0, 10) !== valor) {
 		throw new BadRequestError("Fecha inválida.");
 	}
-	// Los filtros corresponden a días completos de Uruguay (UTC-3).
+	// Los filtros corresponden a dias completos de Uruguay (UTC-3).
 	return new Date(valor + (fin ? "T23:59:59.999-03:00" : "T00:00:00-03:00"));
 }
-/** Construye las URL públicas de los recursos de un evento sin modificar el objeto recibido. */
+/** Construye las URL publicas de los recursos de un evento sin modificar el objeto recibido. */
 function serializarEvento<
 	T extends { recursos: { id: number; tipo: string; descripcion: string | null }[] },
 >(evento: T) {
@@ -65,8 +65,8 @@ function serializarEvento<
 }
 
 /**
- * Consulta los eventos publicados con filtros y paginación; prepara sus slugs y recursos
- * públicos.
+ * Consulta los eventos publicados con filtros y paginacion; prepara sus slugs y recursos
+ * publicos.
  */
 export async function listarEventos(query: {
 	limit?: string;
@@ -151,7 +151,7 @@ const idAdmin = (valor: string) => {
 	return n;
 };
 
-/** Valida un parámetro numérico de paginación con su valor predeterminado y límite. */
+/** Valida un parametro numerico de paginacion con su valor predeterminado y limite. */
 const pagina = (s: string | undefined, defecto: number, maximo: number) => {
 	const n = s === undefined ? defecto : Number(s);
 	if (!Number.isSafeInteger(n) || n < 0 || n > maximo) {
@@ -162,7 +162,7 @@ const pagina = (s: string | undefined, defecto: number, maximo: number) => {
 
 /**
  * Aplica los filtros del panel administrativo y consulta el contenido que requiere
- * moderación.
+ * moderacion.
  */
 export async function listarAdmin(query: {
 	estado?: string;
@@ -210,7 +210,7 @@ export async function calendarioAdmin(query: { mes?: string; estado?: string; bu
 
 	const [anio, numeroMes] = mes.split("-").map(Number);
 
-	// Uruguay usa UTC-3. Se interpretan los límites del mes en hora uruguaya.
+	// Uruguay usa UTC-3. Se interpretan los limites del mes en hora uruguaya.
 	// Se asume que los DateTime de Prisma representan instantes UTC.
 	const desde = new Date(Date.UTC(anio, numeroMes - 1, 1, 3));
 	const hasta = new Date(Date.UTC(anio, numeroMes, 1, 3));
@@ -243,7 +243,7 @@ export async function detalleAdmin(valor: string) {
 	};
 }
 
-/** Reúne los contadores y últimos eventos de la cuenta organizadora. */
+/** Reune los contadores y ultimos eventos de la cuenta organizadora. */
 export async function resumenOrganizador(sesion: { id: string; rol: string }) {
 	const [total, pendientes, publicados, borradores, ultimos] = await Promise.all([
 		eventosRepository.contar({ where: { id_organizador: Number(sesion.id) } }),
@@ -267,7 +267,7 @@ export async function resumenOrganizador(sesion: { id: string; rol: string }) {
 	return { total, pendientes, publicados, borradores, ultimos };
 }
 
-/** Consulta eventos comprobando que la sesión pueda acceder al organizador solicitado. */
+/** Consulta eventos comprobando que la sesion pueda acceder al organizador solicitado. */
 export async function eventosPorOrganizador(
 	id_organizador: string,
 	query: Record<string, string | undefined>,
@@ -351,7 +351,7 @@ export async function crearEvento(
 }
 
 /**
- * Valida propiedad y estado, guarda la edición y detecta cambios concurrentes para no
+ * Valida propiedad y estado, guarda la edicion y detecta cambios concurrentes para no
  * sobrescribirlos.
  */
 export async function editarEvento(
@@ -430,7 +430,7 @@ export async function eliminarEvento(id: string, sesion: { id: string; rol: stri
 	}
 }
 
-/** Actualiza el estado de eventos según las reglas del módulo. */
+/** Actualiza el estado de eventos segun las reglas del modulo. */
 export async function cambiarEstado(json: unknown, id: string) {
 	if (!Number.isInteger(Number(id)) || Number(id) < 1) {
 		throw new BadRequestError();
@@ -465,7 +465,7 @@ export async function cambiarEstado(json: unknown, id: string) {
 
 /**
  * Aplica las reglas del evento que dependen de varios campos: fechas, coordenadas,
- * precio y envío a revisión.
+ * precio y envio a revision.
  */
 function validarDatos(datos: Datos) {
 	const inicio = new Date(datos.inicio);
@@ -557,7 +557,7 @@ function idOrganizador(sesion: { id: string }) {
 	return id;
 }
 
-/** Comprueba que exista la categoría elegida antes de guardar el evento. */
+/** Comprueba que exista la categoria elegida antes de guardar el evento. */
 async function verificarCategoria(id: number) {
 	const categoria = await eventosRepository.buscarCategoria({
 		where: { id },
@@ -577,7 +577,7 @@ const incluir = {
 	},
 };
 
-/** Consulta las categorías disponibles en el formulario de eventos. */
+/** Consulta las categorias disponibles en el formulario de eventos. */
 export async function categoriasOrganizador() {
 	const categorias = await eventosRepository.listarCategorias({
 		select: { id: true, nombre: true },
@@ -588,7 +588,7 @@ export async function categoriasOrganizador() {
 
 /**
  * Obtiene los eventos de la cuenta autenticada, incluidos sus borradores y estados de
- * revisión.
+ * revision.
  */
 export async function listarPropios(sesion: { id: string; rol: string }) {
 	const eventos = await eventosRepository.listar({
@@ -615,7 +615,7 @@ export async function detallePropio(valorId: string, sesion: { id: string; rol: 
 	return { evento };
 }
 
-/** Guarda un evento desde el panel del organizador y aplica las reglas de borrador o revisión. */
+/** Guarda un evento desde el panel del organizador y aplica las reglas de borrador o revision. */
 export async function crearPropio(
 	formularioRecibido: Record<string, unknown>,
 	sesion: { id: string; rol: string },
@@ -646,8 +646,8 @@ export async function crearPropio(
 }
 
 /**
- * Actualiza un evento propio y sus imágenes. Si estaba publicado, debe pasar otra vez
- * por revisión.
+ * Actualiza un evento propio y sus imagenes. Si estaba publicado, debe pasar otra vez
+ * por revision.
  */
 export async function editarPropio(
 	formularioRecibido: Record<string, unknown>,

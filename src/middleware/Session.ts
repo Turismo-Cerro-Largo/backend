@@ -24,7 +24,7 @@ const opcionesCookie = () => {
 };
 const lecturas = new WeakMap<Context, Promise<Sesion>>();
 
-/** Crea una sesión revocable y coloca únicamente su ID aleatorio en la cookie HttpOnly. */
+/** Crea una sesion revocable y coloca unicamente su ID aleatorio en la cookie HttpOnly. */
 export async function crear_sesion(c: Context, cuenta: { tipo: string; id: number; rol: string }) {
 	const sesion = await sesiones.crear(cuenta, getCookie(c, "session"));
 	setCookie(c, "session", sesion.id, {
@@ -36,8 +36,8 @@ export async function crear_sesion(c: Context, cuenta: { tipo: string; id: numbe
 }
 
 /**
- * Comparte una sola lectura de sesión por petición; elimina la cookie cuando la sesión
- * dejó de ser válida.
+ * Comparte una sola lectura de sesion por peticion; elimina la cookie cuando la sesion
+ * dejo de ser valida.
  */
 export async function leerSesion(c: Context): Promise<Sesion> {
 	c.header("Cache-Control", "private, no-store");
@@ -55,7 +55,7 @@ export async function leerSesion(c: Context): Promise<Sesion> {
 	return lectura;
 }
 
-/** Revoca la sesión en la base y elimina la cookie incluso si la revocación produce un error. */
+/** Revoca la sesion en la base y elimina la cookie incluso si la revocacion produce un error. */
 export async function cerrar_sesion(c: Context) {
 	try {
 		await sesiones.revocar(getCookie(c, "session"));
@@ -70,7 +70,7 @@ type TipoCuenta = "usuario" | "organizador";
 type Sesion = { tipo: string; id: string; rol: string };
 type Variables = { sesion: Sesion; turistaId: number };
 
-/** Construye el middleware que comprueba rol, tipo de cuenta y aprobación antes de continuar. */
+/** Construye el middleware que comprueba rol, tipo de cuenta y aprobacion antes de continuar. */
 const requerirAcceso = (
 	roles?: readonly Rol[],
 	opciones: {
@@ -110,7 +110,7 @@ const requerirAcceso = (
 };
 
 export const VerificarSession = requerirAcceso();
-/** Exige una sesión vigente con alguno de los roles indicados. */
+/** Exige una sesion vigente con alguno de los roles indicados. */
 export const VerificarSessionRol = (roles: readonly Rol[]) => {
 	return requerirAcceso(roles);
 };

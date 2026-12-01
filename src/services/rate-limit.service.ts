@@ -15,7 +15,7 @@ export const ipCliente = () => {
 	return contexto.getStore()?.ip ?? "local";
 };
 
-/** Consume un intento dentro de una ventana de tiempo. Devuelve false cuando se alcanza el límite. */
+/** Consume un intento dentro de una ventana de tiempo. Devuelve false cuando se alcanza el limite. */
 export async function admitirIntento(clave: string, limite: number, ventana = 15 * 60 * 1000) {
 	const nombre = createHash("sha256").update(clave).digest("hex");
 	const namespace = contexto.getStore()?.namespace;

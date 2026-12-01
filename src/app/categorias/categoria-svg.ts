@@ -49,7 +49,7 @@ const opciones = {
 	ALLOW_ARIA_ATTR: false,
 };
 
-/** Conserva únicamente las formas y atributos SVG permitidos. Rechaza dibujos inválidos o demasiado grandes. */
+/** Conserva unicamente las formas y atributos SVG permitidos. Rechaza dibujos invalidos o demasiado grandes. */
 export function limpiarSvg(valor: unknown) {
 	if (typeof valor !== "string" || !valor.trim() || Buffer.byteLength(valor) > 20000) {
 		throw new BadRequestError("Pegá un SVG de hasta 20 KB.");
@@ -146,7 +146,7 @@ export function limpiarSvg(valor: unknown) {
 	return new XMLSerializer().serializeToString(raiz);
 }
 
-/** Construye la URL del SVG de una categoría incluyendo su versión de caché. */
+/** Construye la URL del SVG de una categoria incluyendo su version de cache. */
 export function urlIcono(categoria: { id: number; nombre: string; icono_version: string | null }) {
 	if (!categoria.icono_version) {
 		return null;
@@ -161,7 +161,7 @@ export function urlIcono(categoria: { id: number; nombre: string; icono_version:
 	return `/api/categorias/${categoria.id}/${nombre}.svg?v=${categoria.icono_version}`;
 }
 
-/** Prepara la categoría para el frontend sin exponer el SVG pegado por el administrador. */
+/** Prepara la categoria para el frontend sin exponer el SVG pegado por el administrador. */
 export function categoriaPublica<
 	T extends { id: number; nombre: string; icono_version: string | null },
 >(categoria: T) {
@@ -169,7 +169,7 @@ export function categoriaPublica<
 	return { ...datos, icono_url: urlIcono(categoria) };
 }
 
-/** Calcula una versión del dibujo para renovar su caché cuando cambia el contenido. */
+/** Calcula una version del dibujo para renovar su cache cuando cambia el contenido. */
 export const versionIcono = (svg: string) => {
 	return createHash("sha256").update(svg).digest("hex").slice(0, 16);
 };

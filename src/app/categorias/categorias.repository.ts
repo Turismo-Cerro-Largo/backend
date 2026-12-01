@@ -9,19 +9,19 @@ const campos = {
 	_count: { select: { eventos: true, ubicaciones: true } },
 } as const;
 
-/** Consulta los registros con los filtros del recurso de categorías mediante Prisma. */
+/** Consulta los registros con los filtros del recurso de categorias mediante Prisma. */
 export const listar = () => {
 	return prisma.categoria.findMany({ orderBy: { id: "asc" }, select: campos });
 };
-/** Busca el registro indicado de categorías mediante Prisma. */
+/** Busca el registro indicado de categorias mediante Prisma. */
 export const buscar = (id: number) => {
 	return prisma.categoria.findUnique({ where: { id }, select: { ...campos, icono: true } });
 };
-/** Busca una categoría por nombre para detectar duplicados. */
+/** Busca una categoria por nombre para detectar duplicados. */
 export const buscarPorNombre = (nombre: string) => {
 	return prisma.categoria.findUnique({ where: { nombre }, select: { id: true } });
 };
-/** Guarda un registro de categorías mediante Prisma. */
+/** Guarda un registro de categorias mediante Prisma. */
 export const crear = (data: {
 	nombre: string;
 	descripcion?: string;
@@ -31,7 +31,7 @@ export const crear = (data: {
 }) => {
 	return prisma.categoria.create({ data });
 };
-/** Actualiza el registro indicado de categorías mediante Prisma. */
+/** Actualiza el registro indicado de categorias mediante Prisma. */
 export const editar = (
 	id: number,
 	data: {
@@ -44,7 +44,7 @@ export const editar = (
 ) => {
 	return prisma.categoria.update({ where: { id }, data });
 };
-/** Elimina un registro de categorías mediante Prisma. */
+/** Elimina un registro de categorias mediante Prisma. */
 export const eliminar = (id: number) => {
 	return prisma.categoria.delete({ where: { id } });
 };

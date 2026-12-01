@@ -37,7 +37,7 @@ export function ipVisitante(request: Request, secret?: string, ahora = Date.now(
 	}
 	throw new AppError("No se pudo verificar el origen de la solicitud.", 503);
 }
-/** Normaliza el texto para detectar las palabras configuradas sin depender de mayúsculas o acentos. */
+/** Normaliza el texto para detectar las palabras configuradas sin depender de mayusculas o acentos. */
 function normalizar(ip: string) {
 	return isIP(ip) === 6 ? new URL(`http://[${ip}]/`).hostname : ip;
 }

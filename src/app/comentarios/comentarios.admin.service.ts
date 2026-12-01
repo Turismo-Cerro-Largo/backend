@@ -5,7 +5,7 @@ import type { EstadoComentario } from "../../configuracion/generated/prisma/enum
 
 const estados = ["PENDIENTE_REVISION", "PUBLICADO", "OCULTADO"] as const;
 
-/** Comprueba si el estado recibido pertenece a los valores permitidos por el módulo. */
+/** Comprueba si el estado recibido pertenece a los valores permitidos por el modulo. */
 const esEstado = (value: unknown): value is EstadoComentario => {
 	return typeof value === "string" && estados.some((e) => e === value);
 };
@@ -19,7 +19,7 @@ const idNumerico = (value: string) => {
 	return n;
 };
 
-/** Convierte y valida un parámetro de paginación con sus límites permitidos. */
+/** Convierte y valida un parametro de paginacion con sus limites permitidos. */
 const parametro = (v: string | undefined, base: number, max: number) => {
 	if (v === undefined) {
 		return base;
@@ -107,7 +107,7 @@ export async function detalle(valorId: string) {
 	return comentario;
 }
 
-/** Actualiza el estado de comentarios y valoraciones según las reglas del módulo. */
+/** Actualiza el estado de comentarios y valoraciones segun las reglas del modulo. */
 export async function cambiarEstado(valorId: string, json: unknown) {
 	const id = idNumerico(valorId);
 	const body: unknown = json;
@@ -127,7 +127,7 @@ export async function cambiarEstado(valorId: string, json: unknown) {
 	return comentario;
 }
 
-/** Comprueba que la cuenta autenticada pueda realizar la acción solicitada. */
+/** Comprueba que la cuenta autenticada pueda realizar la accion solicitada. */
 export async function verificarCuenta(sesion: { id: string; tipo: string }) {
 	const id = Number(sesion.id);
 	if (sesion.tipo !== "usuario" || !Number.isSafeInteger(id) || id <= 0) {

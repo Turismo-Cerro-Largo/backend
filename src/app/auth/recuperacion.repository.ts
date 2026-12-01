@@ -3,8 +3,8 @@ import { BadRequestError } from "../../configuracion/AppError.js";
 import type { SolicitudRecuperacion } from "../../configuracion/generated/prisma/client.js";
 
 /**
- * Consume el token y actualiza la contraseña dentro de una transacción para impedir su
- * reutilización.
+ * Consume el token y actualiza la contrasena dentro de una transaccion para impedir su
+ * reutilizacion.
  */
 export function restablecerClave(solicitud: SolicitudRecuperacion, passhash: string) {
 	return prisma.$transaction(async (tx) => {

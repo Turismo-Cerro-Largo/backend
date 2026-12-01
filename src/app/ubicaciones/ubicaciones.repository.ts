@@ -15,7 +15,7 @@ export function findMany<T extends Prisma.UbicacionFindManyArgs>(
 	return prisma.ubicacion.findMany(args);
 }
 
-/** Busca un registro por una clave única de ubicaciones mediante Prisma. */
+/** Busca un registro por una clave unica de ubicaciones mediante Prisma. */
 export function findUnique<T extends Prisma.UbicacionFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.UbicacionFindUniqueArgs>,
 ) {

@@ -108,7 +108,7 @@ app.get(
 	},
 );
 
-/** Lee la petición HTTP y delega la moderación en el servicio de eventos. */
+/** Lee la peticion HTTP y delega la moderacion en el servicio de eventos. */
 async function cambiarEstadoEvento(contexto: Context) {
 	return contexto.json(
 		await eventos.cambiarEstado(

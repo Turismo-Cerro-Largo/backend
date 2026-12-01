@@ -7,7 +7,7 @@ import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
 import { AppError, CuentaBloqueadaError } from "./AppError.js";
 
-/** Aplica CORS, validación de origen y cabeceras; centraliza las respuestas de error. */
+/** Aplica CORS, validacion de origen y cabeceras; centraliza las respuestas de error. */
 export const Configuracion = (app: Hono) => {
 	app.use("*", logger());
 

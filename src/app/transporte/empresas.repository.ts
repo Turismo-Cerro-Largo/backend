@@ -8,7 +8,7 @@ export function findMany<T extends Prisma.EmpresaTransporteFindManyArgs>(
 	return prisma.empresaTransporte.findMany(args);
 }
 
-/** Busca un registro por una clave única de transporte mediante Prisma. */
+/** Busca un registro por una clave unica de transporte mediante Prisma. */
 export function findUnique<T extends Prisma.EmpresaTransporteFindUniqueArgs>(
 	args: Prisma.SelectSubset<T, Prisma.EmpresaTransporteFindUniqueArgs>,
 ) {

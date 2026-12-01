@@ -1,7 +1,7 @@
 import { prisma } from "../../configuracion/db.js";
 import type { Prisma } from "../../configuracion/generated/prisma/client.js";
 
-/** Revoca la sesión anterior y crea la nueva dentro de una sola transacción. */
+/** Revoca la sesion anterior y crea la nueva dentro de una sola transaccion. */
 export function crear(data: Prisma.SesionUncheckedCreateInput, anterior?: string) {
 	return prisma.$transaction(async (tx) => {
 		if (anterior) {
@@ -14,12 +14,12 @@ export function crear(data: Prisma.SesionUncheckedCreateInput, anterior?: string
 	});
 }
 
-/** Busca una sesión por el hash de su ID, nunca por el ID original. */
+/** Busca una sesion por el hash de su ID, nunca por el ID original. */
 export function buscar(id_hash: string) {
 	return prisma.sesion.findUnique({ where: { id_hash } });
 }
 
-/** Registra la última comprobación solo si la sesión sigue vigente y no fue revocada. */
+/** Registra la ultima comprobacion solo si la sesion sigue vigente y no fue revocada. */
 export function registrarVerificacion(id_hash: string, ahora: Date) {
 	return prisma.sesion.updateMany({
 		where: { id_hash, revocada_en: null, expira_en: { gt: ahora } },
@@ -27,7 +27,7 @@ export function registrarVerificacion(id_hash: string, ahora: Date) {
 	});
 }
 
-/** Marca como revocada una sesión que todavía esté activa. */
+/** Marca como revocada una sesion que todavia este activa. */
 export function revocar(id_hash: string, ahora: Date) {
 	return prisma.sesion.updateMany({
 		where: { id_hash, revocada_en: null },

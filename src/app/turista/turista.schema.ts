@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Recorta un campo de texto, limita su longitud y representa el valor vacío como null. */
+/** Recorta un campo de texto, limita su longitud y representa el valor vacio como null. */
 const textoOpcional = (max: number) => {
 	return z
 		.string()
@@ -10,7 +10,7 @@ const textoOpcional = (max: number) => {
 		.transform((v) => v || null);
 };
 
-// Lista explícita: no permite actualizar cédula, correo, rol o contraseña.
+// Lista explicita: no permite actualizar cedula, correo, rol o contrasena.
 export const perfilSchema = z
 	.object({
 		nombres: z.string().trim().min(2).max(100),

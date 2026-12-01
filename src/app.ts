@@ -5,7 +5,7 @@ import { registrarDocumentacion } from "./documentacion/documentacion.js";
 
 const app = new Hono();
 
-// El orden importa: la seguridad y los errores se aplican también a las rutas.
+// El orden importa: la seguridad y los errores se aplican tambien a las rutas.
 Configuracion(app);
 
 app.route("/", AppRouter);

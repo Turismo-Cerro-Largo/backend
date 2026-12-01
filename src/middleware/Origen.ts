@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { ForbiddenError } from "../configuracion/AppError.js";
-/** Obtiene los orígenes autorizados del frontend desde la configuración del entorno. */
+/** Obtiene los origenes autorizados del frontend desde la configuracion del entorno. */
 export function origenesPermitidos() {
 	const configured =
 		process.env.APP_ORIGINS ||

@@ -13,7 +13,7 @@ import * as usuarioRepository from "./usuarios.repository.js";
 import * as favoritoRepository from "../favoritos/favoritos.repository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../configuracion/AppError.js";
 
-/** Convierte un parámetro de paginación y comprueba sus límites antes de consultar la base. */
+/** Convierte un parametro de paginacion y comprueba sus limites antes de consultar la base. */
 const entero = (v: string | undefined, porDefecto: number, max: number) => {
 	if (v === undefined) {
 		return porDefecto;
@@ -29,8 +29,8 @@ const entero = (v: string | undefined, porDefecto: number, max: number) => {
 };
 
 /**
- * Devuelve un entero positivo seguro o null si el parámetro no representa un
- * identificador válido.
+ * Devuelve un entero positivo seguro o null si el parametro no representa un
+ * identificador valido.
  */
 const idValido = (valor: string) => {
 	const id = Number(valor);
@@ -274,7 +274,7 @@ export const cambiarAcceso = (id: string, estado: EstadoAcceso) => {
 	return gestionarAcceso(id, estado, { cambiarAcceso: persistirAcceso, findUnique: buscarCuenta });
 };
 
-/** Comprueba las reglas de eliminación de usuarios antes de borrar sus datos. */
+/** Comprueba las reglas de eliminacion de usuarios antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const id = idValido(valorId);
 	const cuenta = await usuarioRepository.findUnique({ where: { id }, select: { rol: true } });
@@ -292,7 +292,7 @@ export async function eliminar(valorId: string) {
 }
 
 /**
- * Crea una cuenta administradora con contraseña protegida; la respuesta nunca incluye el
+ * Crea una cuenta administradora con contrasena protegida; la respuesta nunca incluye el
  * hash.
  */
 export async function crearAdministrador(body: unknown) {

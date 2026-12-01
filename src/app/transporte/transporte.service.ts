@@ -5,7 +5,7 @@ import type { HorarioOmnibus } from "../../configuracion/generated/prisma/client
 import { empresaSchema, horarioSchema, estadoHorarioSchema } from "./transporte.schema.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../configuracion/AppError.js";
 
-/** Convierte el identificador recibido y rechaza números que no son enteros positivos seguros. */
+/** Convierte el identificador recibido y rechaza numeros que no son enteros positivos seguros. */
 const validarId = (id: string) => {
 	const numero = Number(id);
 	if (!Number.isSafeInteger(numero) || numero < 1) {
@@ -14,7 +14,7 @@ const validarId = (id: string) => {
 	return numero;
 };
 
-/** Convierte HH:mm a una fecha de referencia UTC; no representa el día de un viaje. */
+/** Convierte HH:mm a una fecha de referencia UTC; no representa el dia de un viaje. */
 const convertirHoraSql = (hora: string | null) => {
 	return hora === null ? null : new Date(`1970-01-01T${hora}:00.000Z`);
 };
@@ -60,7 +60,7 @@ export async function listarEmpresas() {
 	return { empresas };
 }
 
-/** Busca una empresa e incluye cuántos horarios tiene asociados. */
+/** Busca una empresa e incluye cuantos horarios tiene asociados. */
 export async function detalleEmpresa(valorId: string) {
 	const empresa = await empresaTransporteRepository.findUnique({
 		where: { id: validarId(valorId) },
@@ -113,7 +113,7 @@ export async function editarEmpresa(valorId: string, json: unknown) {
 	});
 }
 
-/** Elimina una empresa únicamente cuando no tiene horarios asociados. */
+/** Elimina una empresa unicamente cuando no tiene horarios asociados. */
 export async function eliminarEmpresa(valorId: string) {
 	const id = validarId(valorId);
 	if (!(await empresaTransporteRepository.findUnique({ where: { id } }))) {
@@ -137,7 +137,7 @@ export async function listarHorariosAdmin() {
 	return { horarios: horarios.map(serializarHorario) };
 }
 
-/** Devuelve un horario únicamente si está publicado. */
+/** Devuelve un horario unicamente si esta publicado. */
 export async function detalleHorario(valorId: string) {
 	const horario = await horarioOmnibusRepository.findUnique({
 		where: { id: validarId(valorId) },
@@ -166,7 +166,7 @@ export async function crearHorario(json: unknown) {
 	return serializarHorario(horario);
 }
 
-/** Actualiza un horario existente después de comprobar su empresa y sus datos. */
+/** Actualiza un horario existente despues de comprobar su empresa y sus datos. */
 export async function editarHorario(valorId: string, json: unknown) {
 	const id = validarId(valorId);
 	const datos = validarCuerpo(json, horarioSchema);
@@ -198,7 +198,7 @@ export async function cambiarEstadoHorario(valorId: string, json: unknown) {
 	return serializarHorario(await horarioOmnibusRepository.update({ where: { id }, data: datos }));
 }
 
-/** Elimina el horario indicado después de comprobar que existe. */
+/** Elimina el horario indicado despues de comprobar que existe. */
 export async function eliminarHorario(valorId: string) {
 	const id = validarId(valorId);
 	if (!(await horarioOmnibusRepository.findUnique({ where: { id } }))) {
@@ -209,7 +209,7 @@ export async function eliminarHorario(valorId: string) {
 }
 
 /**
- * Consulta horarios publicados por recorrido y página; devuelve también los orígenes y
+ * Consulta horarios publicados por recorrido y pagina; devuelve tambien los origenes y
  * destinos disponibles.
  */
 export async function consultarHorarios(query: Record<string, string | undefined>) {

@@ -24,7 +24,7 @@ export const moderacionService = {
 		]);
 		return { valoraciones, total, pagina, porPagina: 30 };
 	},
-	/** Actualiza el estado de comentarios y valoraciones según las reglas del módulo. */
+	/** Actualiza el estado de comentarios y valoraciones segun las reglas del modulo. */
 	async cambiarEstado(idParam: string, estado: "PUBLICADO" | "OCULTADO") {
 		const id = idValido(idParam);
 		if (!id) {

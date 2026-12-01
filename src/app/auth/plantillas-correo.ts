@@ -11,7 +11,7 @@ function escapar(valor: string) {
 	return valor.replace(/[&<>"']/g, (caracter) => ENTIDADES_HTML[caracter] ?? caracter);
 }
 
-/** Construye la presentación compartida por los correos de la plataforma. */
+/** Construye la presentacion compartida por los correos de la plataforma. */
 function plantilla(titulo: string, resumen: string, contenido: string) {
 	return `<!doctype html>
 <html lang="es">
@@ -45,7 +45,7 @@ function plantilla(titulo: string, resumen: string, contenido: string) {
 </html>`;
 }
 
-/** Prepara el asunto visual y el contenido de la verificación en texto y HTML. */
+/** Prepara el asunto visual y el contenido de la verificacion en texto y HTML. */
 export function correoVerificacion(codigo: string) {
 	if (!/^\d{6}$/.test(codigo)) {
 		throw new Error("Código de verificación inválido.");
@@ -75,7 +75,7 @@ Si no solicitaste esta cuenta, ignorá este correo.`,
 	};
 }
 
-/** Prepara el contenido del correo de recuperación en texto y HTML. */
+/** Prepara el contenido del correo de recuperacion en texto y HTML. */
 export function correoRecuperacion(enlace: string) {
 	const url = new URL(enlace);
 	if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {

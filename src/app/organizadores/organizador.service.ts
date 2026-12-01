@@ -13,7 +13,7 @@ export const organizadorService = {
 		return organizador;
 	},
 	/**
-	 * Actualiza únicamente los campos de perfil permitidos por el esquema y las reglas del
+	 * Actualiza unicamente los campos de perfil permitidos por el esquema y las reglas del
 	 * recurso.
 	 */
 	async editarPerfil(id: number, datos: z.infer<typeof datosPerfil>) {

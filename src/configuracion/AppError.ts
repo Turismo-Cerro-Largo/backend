@@ -1,6 +1,6 @@
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-/** Error esperado de la aplicación. El manejador global lo convierte en una respuesta HTTP. */
+/** Error esperado de la aplicacion. El manejador global lo convierte en una respuesta HTTP. */
 export class AppError extends Error {
 	constructor(
 		message: string,

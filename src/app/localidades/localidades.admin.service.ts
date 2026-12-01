@@ -7,7 +7,7 @@ import { BadRequestError, ConflictError, NotFoundError } from "../../configuraci
 import { borrar_publicos } from "../../middleware/Archivos.js";
 
 /**
- * Convierte el formulario de localidad en los valores que se guardarán, validando las
+ * Convierte el formulario de localidad en los valores que se guardaran, validando las
  * coordenadas juntas.
  */
 function datos(body: Record<string, unknown>) {
@@ -36,7 +36,7 @@ function datos(body: Record<string, unknown>) {
 	};
 }
 
-/** Convierte el identificador del formulario y rechaza los valores inválidos. */
+/** Convierte el identificador del formulario y rechaza los valores invalidos. */
 const idNumero = (valor: string) => {
 	const id = Number(valor);
 	if (!Number.isSafeInteger(id) || id < 1) {
@@ -92,7 +92,7 @@ export async function icono(valorId: string) {
 	return localidad.icono;
 }
 
-/** Valida y guarda localidades aplicando las reglas del módulo. */
+/** Valida y guarda localidades aplicando las reglas del modulo. */
 export async function crear(formulario: Record<string, unknown>, archivos: string[]) {
 	const entrada = datos(formulario);
 	const { quitar_icono: _quitar, ...campos } = entrada;
@@ -108,7 +108,7 @@ export async function crear(formulario: Record<string, unknown>, archivos: strin
 	}
 }
 
-/** Valida y actualiza localidades sin omitir las comprobaciones del módulo. */
+/** Valida y actualiza localidades sin omitir las comprobaciones del modulo. */
 export async function editar(
 	valorId: string,
 	formulario: Record<string, unknown>,
@@ -145,7 +145,7 @@ export async function editar(
 	}
 }
 
-/** Comprueba las reglas de eliminación de localidades antes de borrar sus datos. */
+/** Comprueba las reglas de eliminacion de localidades antes de borrar sus datos. */
 export async function eliminar(valorId: string) {
 	const id = idNumero(valorId);
 	const localidad = await localidadRepository.findUnique({ where: { id } });

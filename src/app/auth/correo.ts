@@ -8,7 +8,7 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
 import { correoRecuperacion, correoVerificacion } from "./plantillas-correo.js";
 
 /**
- * Abre la conexión TLS con Gmail y completa el callback una sola vez, incluso si falla o
+ * Abre la conexion TLS con Gmail y completa el callback una sola vez, incluso si falla o
  * vence el tiempo de espera.
  */
 const socketGmail: NonNullable<SMTPTransport.Options["getSocket"]> = (_opciones, callback) => {
@@ -40,12 +40,12 @@ const socketGmail: NonNullable<SMTPTransport.Options["getSocket"]> = (_opciones,
 };
 
 /**
- * Valida la configuración de Gmail y quita los espacios de la contraseña de aplicación
+ * Valida la configuracion de Gmail y quita los espacios de la contrasena de aplicacion
  * sin registrarla.
  */
 function cuentaGmail() {
 	const user = process.env.GMAIL_USER?.trim() || "";
-	// Google presenta la contraseña de aplicación en grupos separados por espacios.
+	// Google presenta la contrasena de aplicacion en grupos separados por espacios.
 	const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, "");
 	if (!z.email().safeParse(user).success || !/^[a-zA-Z0-9]{16}$/.test(pass)) {
 		return null;
@@ -53,7 +53,7 @@ function cuentaGmail() {
 	return { user, pass };
 }
 
-/** Indica si están disponibles los datos necesarios para enviar correo. */
+/** Indica si estan disponibles los datos necesarios para enviar correo. */
 export function correoConfigurado() {
 	if (process.env.MAIL_MODE === "local") {
 		return (
@@ -86,7 +86,7 @@ export function origenRecuperacion() {
 	return url.origin;
 }
 
-/** Entrega el enlace de recuperación mediante el transporte configurado. */
+/** Entrega el enlace de recuperacion mediante el transporte configurado. */
 export async function enviarRecuperacion(email: string, token: string) {
 	if (!correoConfigurado()) {
 		throw new Error("Correo no configurado.");
@@ -135,7 +135,7 @@ export async function enviarRecuperacion(email: string, token: string) {
 		transport.close();
 	}
 }
-/** Entrega el código de verificación sin crear una sesión ni aprobar una cuenta. */
+/** Entrega el codigo de verificacion sin crear una sesion ni aprobar una cuenta. */
 export async function enviarCodigoRegistro(email: string, codigo: string) {
 	if (!correoConfigurado()) {
 		throw new Error("El correo no está configurado.");

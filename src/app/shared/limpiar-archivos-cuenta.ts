@@ -11,7 +11,7 @@ const nombres = (uris: string[]) => {
 	});
 };
 
-/** Limpia la foto, los documentos y los recursos asociados después de eliminar una cuenta. */
+/** Limpia la foto, los documentos y los recursos asociados despues de eliminar una cuenta. */
 export async function limpiarArchivosCuenta(datos: {
 	foto?: string | null;
 	documentos?: string[];

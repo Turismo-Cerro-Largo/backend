@@ -35,7 +35,7 @@ export async function listar() {
 	}));
 }
 
-/** Busca la imagen o el icono solicitado y rechaza el contenido que no está disponible. */
+/** Busca la imagen o el icono solicitado y rechaza el contenido que no esta disponible. */
 export async function obtenerIcono(slug: string) {
 	const localidad = await repository.buscarIcono(slug);
 	if (localidad?.estado !== "PUBLICADO") {

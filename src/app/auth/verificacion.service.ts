@@ -14,16 +14,16 @@ type Tipo = "TURISTA" | "ORGANIZADOR";
 const DURACION = 15 * 60 * 1000;
 
 /**
- * Calcula una firma del código vinculada al correo y al tipo de cuenta para no guardar
- * el código original.
+ * Calcula una firma del codigo vinculada al correo y al tipo de cuenta para no guardar
+ * el codigo original.
  */
 function firma(email: string, tipo: Tipo, codigo: string) {
 	return createHmac("sha256", env.COOKIE_SECRET).update(`${tipo}:${email}:${codigo}`).digest("hex");
 }
 
 /**
- * Guarda el hash de un código nuevo y envía el correo. Si falla la entrega, restaura el
- * código anterior cuando corresponde.
+ * Guarda el hash de un codigo nuevo y envia el correo. Si falla la entrega, restaura el
+ * codigo anterior cuando corresponde.
  */
 export async function emitirCodigoRegistro(email: string, tipo: Tipo) {
 	if (!correoConfigurado()) {
@@ -87,8 +87,8 @@ export async function emitirCodigoRegistro(email: string, tipo: Tipo) {
 }
 
 /**
- * Comprueba el código, consume la verificación y marca el correo como verificado sin
- * iniciar sesión.
+ * Comprueba el codigo, consume la verificacion y marca el correo como verificado sin
+ * iniciar sesion.
  */
 export async function confirmar(json: unknown) {
 	const datos = confirmarSchema.safeParse(json);
@@ -112,7 +112,7 @@ export async function confirmar(json: unknown) {
 		};
 	}
 
-	// Buscar el código en la base de datos.
+	// Buscar el codigo en la base de datos.
 	const registro = await verificacionCorreoRepository.findUnique({
 		where: { email },
 	});
@@ -133,7 +133,7 @@ export async function confirmar(json: unknown) {
 		Buffer.from(calculada, "hex"),
 	);
 
-	// Código incorrecto.
+	// Codigo incorrecto.
 	if (!coincide) {
 		await verificacionCorreoRepository.updateMany({
 			where: {
@@ -149,10 +149,10 @@ export async function confirmar(json: unknown) {
 		throw new BadRequestError("Código incorrecto.");
 	}
 
-	// Código correcto: confirmar la cuenta.
+	// Codigo correcto: confirmar la cuenta.
 	await transacciones.consumirCodigo(registro, calculada, email, tipo);
 
-	// NUEVO: Devolver también el tipo de cuenta.
+	// NUEVO: Devolver tambien el tipo de cuenta.
 	return {
 		datos: {
 			message:
@@ -165,7 +165,7 @@ export async function confirmar(json: unknown) {
 	};
 }
 
-/** Emite otro código respetando los límites de reenvío y el estado actual de la cuenta. */
+/** Emite otro codigo respetando los limites de reenvio y el estado actual de la cuenta. */
 export async function reenviar(json: unknown) {
 	const datos = datosSchema.safeParse(json);
 
@@ -173,10 +173,10 @@ export async function reenviar(json: unknown) {
 		throw new BadRequestError("Datos incorrectos.");
 	}
 
-	// NUEVO: El frontend envía solamente el correo.
+	// NUEVO: El frontend envia solamente el correo.
 	const { email } = datos.data;
 
-	// Limitar solicitudes de reenvío.
+	// Limitar solicitudes de reenvio.
 	if (
 		!(await admitirIntento(`reenvio:${email}`, 3)) ||
 		!(await admitirIntento("reenvios-global", 100))
@@ -219,31 +219,31 @@ export async function reenviar(json: unknown) {
 		}),
 	]);
 
-	// Detectar qué cuenta está pendiente.
+	// Detectar que cuenta esta pendiente.
 	const pendienteTurista = usuario?.email_verificado === false;
 
 	const pendienteOrganizador = organizador?.email_verificado === false;
 
-	// No revelar si un correo está registrado.
+	// No revelar si un correo esta registrado.
 	// No continuar si existen cuentas ambiguas.
 	if ((usuario && organizador) || pendienteTurista === pendienteOrganizador) {
 		return { datos: respuesta, status: 202 as const };
 	}
 
-	// NUEVO: Determinar el tipo automáticamente.
+	// NUEVO: Determinar el tipo automaticamente.
 	const tipo: Tipo = pendienteTurista ? "TURISTA" : "ORGANIZADOR";
 
-	// Comprobar cuándo se envió el último código.
+	// Comprobar cuando se envio el ultimo codigo.
 	const anterior = await verificacionCorreoRepository.findUnique({
 		where: { email },
 	});
 
-	// Permitir como máximo un envío por minuto.
+	// Permitir como maximo un envio por minuto.
 	if (anterior && Date.now() - anterior.enviado_en.getTime() < 60000) {
 		return { datos: respuesta, status: 202 as const };
 	}
 
-	// Enviar un nuevo código.
+	// Enviar un nuevo codigo.
 	try {
 		await emitirCodigoRegistro(email, tipo);
 	} catch {
