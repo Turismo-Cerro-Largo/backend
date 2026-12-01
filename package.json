@@ -29,7 +29,6 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/oauth-providers": "^0.9.1",
-    "@hono/swagger-ui": "0.6.2",
     "@noble/hashes": "^2.4.0",
     "@node-rs/argon2": "^2.2.1",
     "@prisma/adapter-mariadb": "^7.10.1",
@@ -38,11 +37,9 @@
     "@xmldom/xmldom": "^0.9.12",
     "dotenv": "^17.4.2",
     "hono": "^4.13.19",
-    "hono-openapi": "1.6.0",
     "nodemailer": "^10.6.1",
     "pg": "8.23.1",
-    "zod": "^4.5.4",
-    "zod-to-json-schema": "^3.25.2"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

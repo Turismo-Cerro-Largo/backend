@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { AppRouter } from "./app/app-router.js";
 import { Configuracion } from "./configuracion/configuracion.js";
-import { registrarDocumentacion } from "./documentacion/documentacion.js";
 
 const app = new Hono();
 
@@ -9,6 +8,5 @@ const app = new Hono();
 Configuracion(app);
 
 app.route("/", AppRouter);
-registrarDocumentacion(app);
 
 export { app };

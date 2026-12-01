@@ -42,10 +42,6 @@ El esquema está en [`prisma/schema.prisma`](prisma/schema.prisma). Para detalle
 
 La [guía para empezar](docs/leer-el-backend.md) explica las carpetas, las capas y el recorrido de una petición con un ejemplo. Las funciones con nombre y los métodos de servicios y repositorios tienen comentarios breves de responsabilidad que se pueden consultar desde el editor.
 
-Para abrir Swagger, ingresá como administrador en la web y elegí **Documentación de la API** en el menú del dashboard. Se abre `/api/docs` mediante el mismo dominio del frontend. Tanto Swagger como `/api/openapi.json` exigen sesión administradora en todos los entornos. Sin sesión, la interfaz redirige al login.
-
-El contrato OpenAPI 3.1 se genera a partir de los controllers y reutiliza los esquemas Zod de los formularios. Las reglas que dependen de otros campos, de permisos o de la base se siguen comprobando en los servicios. Swagger permite probar consultas GET; las escrituras mantienen los formularios del sitio y sus controles de seguridad.
-
 ```sh
 pnpm exec tsc --noEmit
 pnpm test
