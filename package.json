@@ -23,18 +23,15 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/oauth-providers": "^0.9.1",
-    "@hono/swagger-ui": "0.6.2",
     "@node-rs/argon2": "^2.2.1",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dompurify": "^3.4.18",
     "dotenv": "^17.4.2",
     "hono": "^4.13.19",
-    "hono-openapi": "1.6.0",
     "jsdom": "^31.0.1",
     "nodemailer": "^10.6.1",
-    "zod": "^4.5.4",
-    "zod-to-json-schema": "3.25.2"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

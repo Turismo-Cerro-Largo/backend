@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { describeRoute } from "hono-openapi";
+
 import { AuthRoute } from "./auth/auth.controller.js";
 import { OrganizadorRoute } from "./organizadores/organizador.controller.js";
 import { TuristaRoute } from "./turista/turista.controller.js";
@@ -62,13 +62,7 @@ app.route("/lugares", LugaresRoute);
 app.route("/localidades", LocalidadesRoute);
 app.get(
 	"/horarios-omnibus",
-	describeRoute({
-		tags: ["transporte"],
-		summary: "Consultar los horarios públicos de ómnibus",
-		description: "Alias de /api/transporte/horarios. Filtra por origen, destino y página.",
-		security: [],
-		responses: { 200: { description: "Horarios publicados y opciones de recorrido." } },
-	}),
+
 	consultarHorarios,
 );
 app.route("/", PublicoRoute);

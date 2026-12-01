@@ -1,6 +1,6 @@
 # Cómo leer el backend
 
-Este backend recibe las peticiones de la web, comprueba los permisos y trabaja con la base de datos. El punto de partida es `src/index.ts`, que inicia el servidor. `src/app.ts` configura la seguridad, monta los recursos y registra la documentación.
+Este backend recibe las peticiones de la web, comprueba los permisos y trabaja con la base de datos. El punto de partida es `src/index.ts`, que inicia el servidor. `src/app.ts` configura la seguridad y monta los recursos.
 
 ## Una petición, paso a paso
 
@@ -19,13 +19,12 @@ En una operación privada, el middleware comprueba primero la sesión y el rol. 
 
 | Archivo o carpeta | Para qué sirve |
 | --- | --- |
-| `*.controller.ts` | Recibe HTTP y construye la respuesta. Incluye la descripción de cada ruta para Swagger. |
+| `*.controller.ts` | Recibe HTTP, comprueba los permisos y construye la respuesta. |
 | `*.service.ts` | Aplica las reglas: qué se permite, qué se rechaza y qué se guarda. |
 | `*.repository.ts` | Consulta o modifica la base de datos. Las transacciones agrupan cambios que deben completarse juntos. |
 | `*.schema.ts` o `*.scheme.ts` | Define los campos y formatos permitidos mediante Zod. Se conservan ambos nombres existentes. |
 | `src/middleware/` | Comprobaciones reutilizables: sesión, rol, origen, captcha, tamaño y archivos. |
 | `src/configuracion/` | Entorno, conexión a la base y manejo de errores. |
-| `src/documentacion/` | Configuración de Swagger y generación del contrato OpenAPI. |
 | `prisma/schema.prisma` | Modelos y relaciones de la base. Las migraciones guardan su historial de cambios. |
 | `tests/` | Pruebas del comportamiento esperado. Las de integración requieren una base aislada. |
 
@@ -48,19 +47,6 @@ Las validaciones se escriben antes del guardado. Los bloques `if` tienen llaves 
 `AppError` representa un error esperado. El manejador de `src/configuracion/configuracion.ts` lo convierte en una respuesta: 400 para datos inválidos, 401 para sesión inválida, 403 para acceso prohibido, 404 para contenido no disponible y 409 para un conflicto. Un error inesperado devuelve 500 sin exponer sus detalles.
 
 La cookie `session` contiene un ID aleatorio. La base guarda su hash, la cuenta y las fechas de la sesión. La contraseña también se guarda como hash; no puede recuperarse como texto. El cierre de sesión revoca la sesión del servidor. La verificación del correo habilita el correo de la cuenta, pero no inicia sesión automáticamente.
-
-## Swagger y OpenAPI
-
-Iniciá sesión como administrador en la web y abrí **Documentación de la API** desde el menú del dashboard. La navegación abre `/api/docs` en el mismo dominio, por lo que el navegador conserva su cookie HttpOnly a través del proxy. No abras Swagger directamente en otro dominio del backend esperando compartir una cookie del frontend.
-
-- `/api/docs` muestra Swagger. Sin sesión, redirige al login del frontend. Un turista u organizador no puede acceder.
-- `/api/openapi.json` devuelve el contrato OpenAPI 3.1. También requiere sesión administradora y responde 401 o 403 si falta acceso.
-- Las operaciones se agrupan por recurso y explican finalidad, permisos, parámetros de ruta, cuerpos y estados de respuesta.
-- Los cuerpos reutilizan los esquemas Zod. Las comprobaciones que dependen de varios campos o de la base siguen ejecutándose en el servicio; JSON Schema no representa todas esas reglas.
-- Swagger permite probar consultas GET. Las escrituras se hacen desde los formularios del sitio para conservar origen autorizado, captcha y gestión de archivos.
-- OpenAPI documenta la API HTTP. Los comentarios del código explican las funciones internas: son documentos distintos y complementarios.
-
-La interfaz de Swagger carga sus archivos visuales desde jsDelivr únicamente al abrir la documentación. No se carga en el resto del sitio. El contrato no se envía al validador público de Swagger.
 
 ## Comprobar un cambio
 
