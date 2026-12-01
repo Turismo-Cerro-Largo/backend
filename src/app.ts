@@ -4,14 +4,9 @@ import { Configuracion } from "./configuracion/configuracion.js";
 
 const app = new Hono();
 
-/**
- * Middlware
- */
+// El orden importa: la seguridad y los errores se aplican tambien a las rutas.
 Configuracion(app);
 
-/**
- * Router
- */
 app.route("/", AppRouter);
 
 export { app };

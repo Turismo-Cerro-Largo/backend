@@ -1,7 +1,5 @@
-// src/app/eventos/eventos.scheme.ts
+import { redesSocialesSchema } from "./eventos-redes.js";
 import z from "zod";
-
-// src/app/eventos/eventos.scheme.ts
 export const eventos_formulario_scheme = z
 	.object({
 		titulo: z.string().trim().min(2).max(180),
@@ -23,6 +21,7 @@ export const eventos_formulario_scheme = z
 			.default("")
 			.refine((s) => s === "" || (Number(s) >= -180 && Number(s) <= 180)),
 		es_gratuito: z.enum(["true", "false"]),
+		precio_a_confirmar: z.enum(["true", "false"]).default("false"),
 		precio: z
 			.string()
 			.default("")
@@ -30,18 +29,20 @@ export const eventos_formulario_scheme = z
 		telefono: z.string().trim().max(30).default(""),
 		correo: z.union([z.literal(""), z.email().max(100)]).default(""),
 		redes: z.string().trim().max(80).default(""),
+		redes_sociales: redesSocialesSchema,
 		accion: z.enum(["borrador", "revision"]),
 	})
 	.superRefine((d, ctx) => {
-		if (d.fin !== "" && Date.parse(d.fin) < Date.parse(d.inicio))
+		if (d.fin !== "" && Date.parse(d.fin) < Date.parse(d.inicio)) {
 			ctx.addIssue({ code: "custom", path: ["fin"] });
-		if (d.es_gratuito === "false" && d.precio === "")
+		}
+		if (d.es_gratuito === "false" && d.precio_a_confirmar !== "true" && d.precio === "") {
 			ctx.addIssue({ code: "custom", path: ["precio"] });
-		if ((d.latitud === "") !== (d.longitud === ""))
+		}
+		if ((d.latitud === "") !== (d.longitud === "")) {
 			ctx.addIssue({ code: "custom", path: ["latitud"] });
+		}
 	});
-
-// src/app/eventos/eventos.scheme.ts
 export const eventos_estado_scheme = z
 	.object({
 		estado: z.enum([

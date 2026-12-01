@@ -1,63 +1,145 @@
-// src/middleware/Session.ts
-import { getSignedCookie, setSignedCookie } from "hono/cookie"
-import { createMiddleware } from "hono/factory"
-import { env } from "node:process"
-import { ForbiddenError, UnauthorizedError } from "../configuracion/AppError.js"
-import type { Context } from "hono"
-import { prisma } from "../configuracion/db.js"
+import * as organizadorRepository from "../app/organizadores/organizadores.repository.js";
+import * as sesiones from "../app/sesiones/sesiones.service.js";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createMiddleware } from "hono/factory";
+import type { Context } from "hono";
+import { env } from "../configuracion/env.js";
+import {
+	CuentaBloqueadaError,
+	ForbiddenError,
+	UnauthorizedError,
+} from "../configuracion/AppError.js";
 
-// Funcion helper para crear la session
-export const crear_sesion = (c: Context, cuenta: { tipo: string; id: number; rol: string }) =>
-    setSignedCookie(c, "session", `${cuenta.tipo}:${cuenta.id}:${cuenta.rol}`, env.COOKIE_SECRET!, {
-        httpOnly: true,
-        secure: env.NODE_ENV === "production",
-        sameSite: "Lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-    })
+/**
+ * Centraliza HttpOnly, SameSite, ruta y Secure para crear y eliminar la cookie con las
+ * mismas opciones.
+ */
+const opcionesCookie = () => {
+	return {
+		httpOnly: true,
+		secure: env.NODE_ENV === "production",
+		sameSite: "Lax" as const,
+		path: "/",
+	};
+};
+const lecturas = new WeakMap<Context, Promise<Sesion>>();
 
-// src/middleware/Sessiom.ts
-export const VerificarSession = createMiddleware<{ Variables: { sesion: { tipo: string; id: string; rol: string } } }>(async (c, next) => {
-    // Verificar si tiene una session
-    const sesion = await getSignedCookie(c, env.COOKIE_SECRET!, "session")
-    if (!sesion) throw new UnauthorizedError()
+/** Crea una sesion revocable y coloca unicamente su ID aleatorio en la cookie HttpOnly. */
+export async function crear_sesion(c: Context, cuenta: { tipo: string; id: number; rol: string }) {
+	const sesion = await sesiones.crear(cuenta, getCookie(c, "session"));
+	setCookie(c, "session", sesion.id, {
+		...opcionesCookie(),
+		maxAge: sesiones.DURACION_SESION,
+		expires: sesion.expira_en,
+	});
+	c.header("Cache-Control", "private, no-store");
+}
 
-    const [tipo, id, rol] = sesion.split(":")
-    if (!tipo || !id || !rol) throw new UnauthorizedError()
+/**
+ * Comparte una sola lectura de sesion por peticion; elimina la cookie cuando la sesion
+ * dejo de ser valida.
+ */
+export async function leerSesion(c: Context): Promise<Sesion> {
+	c.header("Cache-Control", "private, no-store");
+	const anterior = lecturas.get(c);
+	if (anterior) {
+		return anterior;
+	}
+	const lectura = sesiones.leer(getCookie(c, "session")).catch((error) => {
+		if (error instanceof UnauthorizedError || error instanceof CuentaBloqueadaError) {
+			deleteCookie(c, "session", opcionesCookie());
+		}
+		throw error;
+	});
+	lecturas.set(c, lectura);
+	return lectura;
+}
 
-    c.set("sesion", { tipo, id, rol })
+/** Revoca la sesion en la base y elimina la cookie incluso si la revocacion produce un error. */
+export async function cerrar_sesion(c: Context) {
+	try {
+		await sesiones.revocar(getCookie(c, "session"));
+	} finally {
+		deleteCookie(c, "session", opcionesCookie());
+		c.header("Cache-Control", "private, no-store");
+	}
+}
 
-    await next()
-})
+type Rol = "TURISTA" | "ORGANIZADOR" | "ADMINISTRADOR";
+type TipoCuenta = "usuario" | "organizador";
+type Sesion = { tipo: string; id: string; rol: string };
+type Variables = { sesion: Sesion; turistaId: number };
 
-export const VerificarSessionRol = (roles: string[]) => createMiddleware<{ Variables: { sesion: { tipo: string; id: string; rol: string } } }>(async (c, next) => {
-    // Verificar si tiene una session
-    const sesion = await getSignedCookie(c, env.COOKIE_SECRET!, "session")
-    if (!sesion) throw new UnauthorizedError()
+/** Construye el middleware que comprueba rol, tipo de cuenta y aprobacion antes de continuar. */
+const requerirAcceso = (
+	roles?: readonly Rol[],
+	opciones: {
+		tipo?: TipoCuenta;
+		organizadorAprobado?: boolean;
+		privado?: boolean;
+		turista?: boolean;
+	} = {},
+) => {
+	return createMiddleware<{ Variables: Variables }>(async (c, next) => {
+		const sesion = await leerSesion(c);
+		if (roles && !roles.some((rol) => rol === sesion.rol)) {
+			throw new ForbiddenError();
+		}
+		if (opciones.tipo && sesion.tipo !== opciones.tipo) {
+			throw new ForbiddenError();
+		}
+		if (
+			opciones.organizadorAprobado &&
+			sesion.tipo === "organizador" &&
+			!(await organizadorRepository.findFirst({
+				where: { id: Number(sesion.id), estado: "APROBADO" },
+				select: { id: true },
+			}))
+		) {
+			throw new ForbiddenError("El organizador aún no está aprobado.");
+		}
+		if (opciones.privado) {
+			c.header("Cache-Control", "private, no-store");
+		}
+		c.set("sesion", sesion);
+		if (opciones.turista) {
+			c.set("turistaId", Number(sesion.id));
+		}
+		await next();
+	});
+};
 
-    const [tipo, id, rol] = sesion.split(":")
-    if (!tipo || !id || !rol) throw new UnauthorizedError()
+export const VerificarSession = requerirAcceso();
+/** Exige una sesion vigente con alguno de los roles indicados. */
+export const VerificarSessionRol = (roles: readonly Rol[]) => {
+	return requerirAcceso(roles);
+};
+/** Exige un rol permitido y, cuando corresponde, un organizador aprobado. */
+export const VerificarSessionRolVerificada = (roles: readonly Rol[]) => {
+	return requerirAcceso(roles, { organizadorAprobado: true });
+};
+export const RequerirTurista = requerirAcceso(["TURISTA"], {
+	tipo: "usuario",
+	privado: true,
+	turista: true,
+});
+export const RequerirAdministrador = requerirAcceso(["ADMINISTRADOR"], {
+	tipo: "usuario",
+	privado: true,
+});
+export const RequerirOrganizador = requerirAcceso(["ORGANIZADOR"], {
+	tipo: "organizador",
+	privado: true,
+});
+export const RequerirOrganizadorAprobado = requerirAcceso(["ORGANIZADOR"], {
+	tipo: "organizador",
+	organizadorAprobado: true,
+	privado: true,
+});
 
-    if (!roles.includes(rol)) throw new ForbiddenError()
-
-    c.set("sesion", { tipo, id, rol })
-
-    await next()
-})
-
-
-export const VerificarSessionRolVerificada = (roles: string[]) => createMiddleware<{ Variables: { sesion: { tipo: string; id: string; rol: string } } }>(async (c, next) => {
-    const sesion = await getSignedCookie(c, env.COOKIE_SECRET!, "session")
-    if (!sesion) throw new UnauthorizedError()
-
-    const [tipo, id, rol] = sesion.split(":")
-    if (!tipo || !id || !rol) throw new UnauthorizedError()
-
-    if (!roles.includes(rol)) throw new ForbiddenError()
-
-    if (rol === "ORGANIZADOR" && !await prisma.organizador.findFirst({ where: { id: Number(id), estado: "APROBADO" }, select: { id: true } })) throw new ForbiddenError()
-
-    c.set("sesion", { tipo, id, rol })
-
-    await next()
-})
+declare module "hono" {
+	interface ContextVariableMap {
+		sesion: Variables["sesion"];
+		turistaId: number;
+	}
+}

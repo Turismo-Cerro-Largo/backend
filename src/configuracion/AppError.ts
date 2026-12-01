@@ -1,8 +1,10 @@
-// src/errors/HttpErrors.ts
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+
+/** Error esperado de la aplicacion. El manejador global lo convierte en una respuesta HTTP. */
 export class AppError extends Error {
 	constructor(
 		message: string,
-		public readonly statusCode: number,
+		public readonly statusCode: ContentfulStatusCode,
 	) {
 		super(message);
 
@@ -39,5 +41,18 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
 	constructor(message = "Conflict") {
 		super(message, 409);
+	}
+}
+
+export class PayloadTooLargeError extends AppError {
+	constructor(message = "El cuerpo de la solicitud es demasiado grande.") {
+		super(message, 413);
+	}
+}
+
+export class CuentaBloqueadaError extends ForbiddenError {
+	readonly code = "CUENTA_BLOQUEADA";
+	constructor() {
+		super("Tu cuenta está bloqueada.");
 	}
 }

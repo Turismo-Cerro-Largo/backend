@@ -1,0 +1,29 @@
+name: Verificar backend
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/cerrolargo_ci
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: '3306'
+      DATABASE_USER: ci
+      DATABASE_PASSWORD: ci
+      DATABASE_NAME: cerrolargo_ci
+      COOKIE_SECRET: ci-only-placeholder-not-a-production-secret
+      APP_ORIGINS: http://localhost:5173
+      APP_PUBLIC_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm orm:generate --config prisma7.config.ts
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test
