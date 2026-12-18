@@ -1,0 +1,16 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!prisma7.config.ts
+!src/
+!src/**
+!prisma/
+!prisma/schema.prisma
+!prisma/migrations-postgres/
+!prisma/migrations-postgres/**
+!docker/
+!docker/**
+**/.env*
+src/configuracion/generated
